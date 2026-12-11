@@ -6,6 +6,7 @@ sidebar:
   badge: c6–c10
 ---
 
+import Trace from '../../../components/Trace.astro';
 import Goals from '../../../components/Goals.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Flow from '../../../components/Flow.astro';
@@ -167,6 +168,12 @@ data class LibraryUiState(
 ## ViewModel mengamati Room
 
 <Flow animate title="Dari tabel ke layar" dir="row" steps={[{"t": "Room", "s": "Flow<List<BookEntity>>", "c": "#BA68C8", "a": "collect di init"}, {"t": "LibraryViewModel", "s": "map → books, favoriteIds", "c": "#3DDC84", "a": "_uiState.update"}, {"t": "StateFlow", "s": "isLoading = false", "c": "#FDD835", "a": "collectAsState…"}, {"t": "Layar", "s": "Katalog · Beranda · Favorit", "c": "#64B5F6"}]} />
+
+## Ikuti satu simpan
+
+Tekan ▶ Putar untuk melihat buku baru berjalan dari form, ke tabel Room, lalu kembali ke layar tanpa dipanggil manual.
+
+<Trace title="Insert lalu layar ikut segar" steps={[{"file": "LibraryViewModel.kt", "code": "fun saveBook(book: Book) { viewModelScope.launch { repository.save(book) } }", "hl": [1], "note": "Form menekan Simpan. ViewModel menjalankan save di coroutine agar UI tidak macet.", "state": [["book", "B007 \"Jaringan Seluler\""]], "screen": "<div class=\"bar\">Katalog</div><span class=\"card\"><b>Dasar Basis Data</b>Bima Nugraha</span><span class=\"card\"><b>Pemrograman Kotlin</b>Dewi Pratama</span>"}, {"file": "BookRepository.kt", "code": "suspend fun save(book: Book) {\n    val old = dao.findById(book.id)\n    if (old == null) {\n        dao.insert(book.toEntity())\n    } else {\n        dao.update(old.copy(/* ⋯ */))\n    }\n}", "hl": [2, 3], "note": "Repository mencari id B007 di tabel. Belum ada, jadi hasilnya null.", "state": [["old", "null"]], "screen": "<div class=\"bar\">Katalog</div><span class=\"card\"><b>Dasar Basis Data</b>Bima Nugraha</span><span class=\"card\"><b>Pemrograman Kotlin</b>Dewi Pratama</span>"}, {"file": "BookRepository.kt", "code": "suspend fun save(book: Book) {\n    val old = dao.findById(book.id)\n    if (old == null) {\n        dao.insert(book.toEntity())\n    } else {\n        dao.update(old.copy(/* ⋯ */))\n    }\n}", "hl": [4], "note": "Buku baru di-insert ke tabel books.", "state": [["tabel books", "2 → 3 baris"]], "screen": "<div class=\"bar\">Katalog</div><span class=\"card\"><b>Dasar Basis Data</b>Bima Nugraha</span><span class=\"card\"><b>Pemrograman Kotlin</b>Dewi Pratama</span>"}, {"file": "LibraryViewModel.kt", "code": "init {\n    viewModelScope.launch {\n        repository.books.collect { entities ->\n            _uiState.update { previous ->\n                previous.copy(books = entities.map { it.toBook() })\n            }\n        }\n    }\n}", "hl": [3], "note": "Flow dari observeAll() otomatis memancarkan isi tabel terbaru. Tidak ada yang memanggil refresh.", "state": [["entities", "3 baris"]], "screen": "<div class=\"bar\">Katalog</div><span class=\"card\"><b>Dasar Basis Data</b>Bima Nugraha</span><span class=\"card\"><b>Pemrograman Kotlin</b>Dewi Pratama</span>"}, {"file": "LibraryViewModel.kt", "code": "init {\n    viewModelScope.launch {\n        repository.books.collect { entities ->\n            _uiState.update { previous ->\n                previous.copy(books = entities.map { it.toBook() })\n            }\n        }\n    }\n}", "hl": [4, 5], "note": "State diperbarui, layar Katalog ikut menampilkan buku baru.", "state": [["uiState.books", "3 buku"]], "screen": "<div class=\"bar\">Katalog</div><span class=\"card\"><b>Dasar Basis Data</b>Bima Nugraha</span><span class=\"card\"><b>Pemrograman Kotlin</b>Dewi Pratama</span><span class=\"card\"><b>Jaringan Seluler</b>John Doe</span>"}]} />
 
 
 Di blok `init`, ViewModel men-*collect* Flow dari Repository di `viewModelScope`; setiap daftar baru diterjemahkan menjadi `books` + `favoriteIds`. Tidak perlu refresh manual setelah insert/update/delete.

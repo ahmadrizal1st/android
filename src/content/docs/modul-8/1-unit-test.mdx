@@ -6,6 +6,7 @@ sidebar:
   badge: c0–c2
 ---
 
+import Trace from '../../../components/Trace.astro';
 import Block from '../../../components/Block.astro';
 import Kind from '../../../components/Kind.astro';
 import Part from '../../../components/Part.astro';
@@ -30,6 +31,12 @@ import { LinkCard } from '@astrojs/starlight/components';
 </Block>
 
 <Flow animate title={"ViewModel saat diuji"} dir="row" steps={[{"t": "LibraryViewModelTest", "s": "memeriksa uiState", "c": "#FDD835", "a": "memanggil"}, {"t": "LibraryViewModel", "s": "kode asli", "c": "#3DDC84", "a": "memakai"}, {"t": "Fake", "s": "DAO · API · favorit", "c": "#BA68C8"}]} />
+
+## Ikuti satu test
+
+Tekan ▶ Putar untuk mengikuti test berjalan. ViewModel-nya asli, tapi Firestore diganti FakeFavorites, jadi tidak ada jaringan.
+
+<Trace title="Jalannya satu unit test" steps={[{"file": "LibraryViewModelTest.kt", "code": "@Test\nfun toggle_dua_kali_kembali_kosong() {\n    val vm = viewModel()\n    vm.toggleFavorite(\"B001\")\n    assertEquals(setOf(\"B001\"), vm.uiState.value.favoriteIds)\n    vm.toggleFavorite(\"B001\")\n    assertEquals(emptySet<String>(), vm.uiState.value.favoriteIds)\n}", "hl": [3], "note": "ViewModel asli dibuat dengan FakeDao, OfflineApi, dan FakeFavorites.", "state": [["favoriteIds", "{}"]]}, {"file": "LibraryViewModelTest.kt", "code": "@Test\nfun toggle_dua_kali_kembali_kosong() {\n    val vm = viewModel()\n    vm.toggleFavorite(\"B001\")\n    assertEquals(setOf(\"B001\"), vm.uiState.value.favoriteIds)\n    vm.toggleFavorite(\"B001\")\n    assertEquals(emptySet<String>(), vm.uiState.value.favoriteIds)\n}", "hl": [4], "note": "Test memanggil toggleFavorite seperti tombol di layar.", "state": [["panggil", "toggleFavorite(\"B001\")"]]}, {"file": "LibraryViewModelTest.kt (FakeFavorites)", "code": "override fun set(bookId: String, favorite: Boolean) {\n    ids.value = if (favorite) ids.value + bookId else ids.value - bookId\n}", "hl": [2], "note": "Yang menerima bukan Firestore, tapi Fake. Ia langsung mengubah ids di memori.", "state": [["ids", "{} → {B001}"]]}, {"file": "LibraryViewModelTest.kt", "code": "@Test\nfun toggle_dua_kali_kembali_kosong() {\n    val vm = viewModel()\n    vm.toggleFavorite(\"B001\")\n    assertEquals(setOf(\"B001\"), vm.uiState.value.favoriteIds)\n    vm.toggleFavorite(\"B001\")\n    assertEquals(emptySet<String>(), vm.uiState.value.favoriteIds)\n}", "hl": [5], "note": "ViewModel mengamati ids dan memperbarui state. assertEquals memeriksa hasilnya: lolos.", "state": [["favoriteIds", "{B001}"], ["hasil", "✓ lolos"]]}, {"file": "LibraryViewModelTest.kt", "code": "@Test\nfun toggle_dua_kali_kembali_kosong() {\n    val vm = viewModel()\n    vm.toggleFavorite(\"B001\")\n    assertEquals(setOf(\"B001\"), vm.uiState.value.favoriteIds)\n    vm.toggleFavorite(\"B001\")\n    assertEquals(emptySet<String>(), vm.uiState.value.favoriteIds)\n}", "hl": [6, 7], "note": "Toggle lagi menghapusnya. Kalau nilainya beda dari harapan, test gagal dan menunjukkan baris ini.", "state": [["favoriteIds", "{}"], ["hasil", "✓ lolos"]]}]} />
 
 <Kind kind="diff" at="c0 / c6" />
 

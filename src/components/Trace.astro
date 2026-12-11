@@ -1,0 +1,231 @@
+---
+// Jalankan kode langkah demi langkah: baris yang aktif, isi data, dan layar emulator.
+import Phone from './Phone.astro';
+
+interface Step {
+	file: string;
+	code: string;
+	// nomor baris yang disorot, mulai dari 1
+	hl: number[];
+	note: string;
+	state: [string, string][];
+	// tanpa screen: panel layar tidak ditampilkan
+	screen?: string;
+}
+interface Props {
+	title: string;
+	steps: Step[];
+}
+const { title, steps } = Astro.props;
+---
+
+<figure class="trace not-content" data-i="0">
+	<figcaption class="head">
+		<span>{title}</span>
+		<span class="ctl">
+			<button type="button" class="auto" aria-label="Putar otomatis">▶ Putar</button>
+			<button type="button" class="prev" aria-label="Langkah sebelumnya">◀</button>
+			<span class="pos" aria-live="polite">1 / {steps.length}</span>
+			<button type="button" class="next" aria-label="Langkah berikutnya">▶</button>
+		</span>
+	</figcaption>
+	{
+		steps.map((s, i) => (
+			<div class="step" hidden={i > 0}>
+				<div class="left">
+					<p class="note">
+						<b>{i + 1}</b> {s.note}
+					</p>
+					<div class="file">{s.file}</div>
+					<pre class="code">
+						{s.code.split('\n').map((l, n) => (
+							<span class:list={['ln', { on: s.hl.includes(n + 1) }]}>{l || ' '}</span>
+						))}
+					</pre>
+					<dl class="state">
+						{s.state.map(([k, v]) => (
+							<>
+								<dt>{k}</dt>
+								<dd>{v}</dd>
+							</>
+						))}
+					</dl>
+				</div>
+				{s.screen && (
+					<Phone screen="custom">
+						<Fragment set:html={s.screen} />
+					</Phone>
+				)}
+			</div>
+		))
+	}
+	<div class="dots" aria-hidden="true">{steps.map((_, i) => <i class:list={{ on: i === 0 }} />)}</div>
+</figure>
+
+<script>
+	document.querySelectorAll<HTMLElement>('.trace').forEach((el) => {
+		const steps = [...el.querySelectorAll<HTMLElement>('.step')];
+		const dots = [...el.querySelectorAll('.dots i')];
+		const pos = el.querySelector('.pos')!;
+		let i = 0;
+		const go = (n: number) => {
+			i = (n + steps.length) % steps.length;
+			steps.forEach((s, k) => (s.hidden = k !== i));
+			dots.forEach((d, k) => d.classList.toggle('on', k === i));
+			pos.textContent = `${i + 1} / ${steps.length}`;
+		};
+		const auto = el.querySelector<HTMLButtonElement>('.auto')!;
+		let timer = 0;
+		const stop = () => {
+			clearInterval(timer);
+			timer = 0;
+			auto.textContent = '▶ Putar';
+		};
+		auto.addEventListener('click', () => {
+			if (timer) return stop();
+			if (i === steps.length - 1) go(0);
+			auto.textContent = '❚❚ Jeda';
+			timer = window.setInterval(() => (i === steps.length - 1 ? stop() : go(i + 1)), 2500);
+		});
+		el.querySelector('.prev')!.addEventListener('click', () => (stop(), go(i - 1)));
+		el.querySelector('.next')!.addEventListener('click', () => (stop(), go(i + 1)));
+	});
+</script>
+
+<style>
+	.trace {
+		margin: 1.5rem 0;
+		padding: 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		background: var(--sl-color-gray-6);
+	}
+	.head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 0.8rem;
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-3);
+	}
+	.ctl {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-family: var(--__sl-font-mono);
+	}
+	.ctl button {
+		padding: 0.2rem 0.6rem;
+		border: 1px solid #3ddc84;
+		background: none;
+		color: #3ddc84;
+		cursor: pointer;
+	}
+	.ctl .auto {
+		min-width: 5.5rem;
+		margin-right: 0.4rem;
+	}
+	.ctl button:hover {
+		background: #3ddc84;
+		color: #0b3d22;
+	}
+	.step:not([hidden]) {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 1.2rem;
+		align-items: start;
+		animation: in 0.25s ease-out;
+	}
+	@keyframes in {
+		from {
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.step {
+			animation: none !important;
+		}
+	}
+	@media (max-width: 50rem) {
+		.step:not([hidden]) {
+			grid-template-columns: 1fr;
+			justify-items: center;
+		}
+		.left {
+			width: 100%;
+		}
+	}
+	.left {
+		min-width: 0;
+	}
+	.note {
+		margin: 0 0 0.8rem;
+		font-size: 0.95rem;
+	}
+	.note b {
+		color: #fdd835;
+		margin-right: 0.3rem;
+	}
+	.file {
+		display: inline-block;
+		padding: 0.3rem 0.8rem;
+		background: #000;
+		font-size: 0.75rem;
+		border-bottom: 2px solid #3ddc84;
+	}
+	.code {
+		margin: 0;
+		padding: 0.6rem 0;
+		background: var(--sl-color-black);
+		font: 0.8rem/1.7 var(--__sl-font-mono);
+		white-space: normal;
+		overflow-x: auto;
+	}
+	.ln {
+		display: block;
+		padding: 0 0.8rem;
+		white-space: pre;
+		color: var(--sl-color-gray-3);
+		border-left: 3px solid transparent;
+		transition: background 0.2s;
+	}
+	.ln.on {
+		background: rgb(61 220 132 / 0.15);
+		border-left-color: #3ddc84;
+		color: var(--sl-color-white);
+	}
+	.state {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.3rem 0.8rem;
+		margin: 0.8rem 0 0;
+		padding: 0.6rem 0.8rem;
+		border-left: 3px solid #fdd835;
+		background: var(--sl-color-black);
+		font: 0.78rem/1.5 var(--__sl-font-mono);
+	}
+	.state dt {
+		color: #cf8e6d;
+	}
+	.state dd {
+		margin: 0;
+		color: #6aab73;
+		overflow-wrap: anywhere;
+	}
+	.dots {
+		display: flex;
+		justify-content: center;
+		gap: 0.4rem;
+		margin-top: 0.8rem;
+	}
+	.dots i {
+		width: 8px;
+		height: 8px;
+		background: var(--sl-color-gray-5);
+	}
+	.dots i.on {
+		background: #3ddc84;
+	}
+</style>

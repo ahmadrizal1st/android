@@ -6,6 +6,7 @@ sidebar:
   badge: c2–c3
 ---
 
+import Trace from '../../../components/Trace.astro';
 import Block from '../../../components/Block.astro';
 import Kind from '../../../components/Kind.astro';
 import Part from '../../../components/Part.astro';
@@ -31,6 +32,12 @@ Firebase menyimpan sesi di perangkat. Aplikasi cukup **mengamati** uid: `null` t
 </Block>
 
 <Flow animate title={"Penjaga login"} dir="row" steps={[{"t": "AuthStateListener", "s": "Firebase", "c": "#FFB74D", "a": "callbackFlow"}, {"t": "uid", "s": "null / terisi", "c": "#FDD835", "a": "collect"}, {"t": "MainActivity", "s": "LoginScreen atau LibraryApp", "c": "#3DDC84"}]} />
+
+## Ikuti satu login
+
+Tekan ▶ Putar. Tombol Masuk tidak berpindah layar sendiri: layar berganti karena uid berubah.
+
+<Trace title="Login lalu layar berganti" steps={[{"file": "MainActivity.kt", "code": "val uid by auth.uid.collectAsStateWithLifecycle(auth.currentUid)\nval user = uid\nif (user == null) {\n    LoginScreen(/* ⋯ */)\n} else {\n    LibraryApp(uid = user, onSignOut = auth::signOut)\n}", "hl": [1, 3, 4], "note": "Belum login: uid null, jadi LoginScreen yang tampil.", "state": [["uid", "null"]], "screen": "<p class=\"txt\"><b>Masuk Perpustakaan</b></p><div class=\"input\" style=\"width:auto\"><span class=\"hint\">Email</span></div><div class=\"input\" style=\"width:auto\"><span class=\"hint\">Kata sandi (min. 6)</span></div><span class=\"btn\">Masuk</span>"}, {"file": "AuthRepository.kt", "code": "auth.signInWithEmailAndPassword(email, password)", "hl": [1], "note": "Pengguna menekan Masuk. Permintaan dikirim ke Firebase, kode tidak menunggu hasilnya.", "state": [["email", "\"john@contoh.id\""]], "screen": "<p class=\"txt\"><b>Masuk Perpustakaan</b></p><div class=\"input\" style=\"width:auto\"><span class=\"val\">john@contoh.id</span></div><div class=\"input\" style=\"width:auto\"><span class=\"val\">••••••</span></div><span class=\"btn\">Masuk</span>"}, {"file": "AuthRepository.kt", "code": "val uid: Flow<String?> = callbackFlow {\n    val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }\n    auth.addAuthStateListener(listener)\n    awaitClose { auth.removeAuthStateListener(listener) }\n}", "hl": [2], "note": "Firebase menerima login dan memanggil AuthStateListener. trySend mengirim uid baru ke Flow.", "state": [["uid", "\"aB3x…\""]], "screen": "<p class=\"txt\"><b>Masuk Perpustakaan</b></p><div class=\"input\" style=\"width:auto\"><span class=\"val\">john@contoh.id</span></div><div class=\"input\" style=\"width:auto\"><span class=\"val\">••••••</span></div><span class=\"btn\">Masuk</span>"}, {"file": "MainActivity.kt", "code": "val uid by auth.uid.collectAsStateWithLifecycle(auth.currentUid)\nval user = uid\nif (user == null) {\n    LoginScreen(/* ⋯ */)\n} else {\n    LibraryApp(uid = user, onSignOut = auth::signOut)\n}", "hl": [1, 5, 6], "note": "collectAsStateWithLifecycle menerima uid, recomposition terjadi, dan cabang else menampilkan LibraryApp.", "state": [["user", "\"aB3x…\""]], "screen": "<div class=\"bar\">Perpustakaan Mini</div><p class=\"txt\">Selamat datang!</p><span class=\"btn\">Lihat Katalog</span><p class=\"txt muted\">Keluar</p>"}, {"file": "MainActivity.kt", "code": "val uid by auth.uid.collectAsStateWithLifecycle(auth.currentUid)\nval user = uid\nif (user == null) {\n    LoginScreen(/* ⋯ */)\n} else {\n    LibraryApp(uid = user, onSignOut = auth::signOut)\n}", "hl": [1, 3, 4], "note": "Tekan Keluar: signOut membuat uid null lagi, LoginScreen kembali muncul dengan cara yang sama.", "state": [["uid", "null"]], "screen": "<p class=\"txt\"><b>Masuk Perpustakaan</b></p><div class=\"input\" style=\"width:auto\"><span class=\"hint\">Email</span></div><div class=\"input\" style=\"width:auto\"><span class=\"hint\">Kata sandi (min. 6)</span></div><span class=\"btn\">Masuk</span>"}]} />
 
 <Kind kind="diff" at="c2 / c5" />
 

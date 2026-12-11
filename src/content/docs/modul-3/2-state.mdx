@@ -6,6 +6,7 @@ sidebar:
   badge: c3–c5
 ---
 
+import Trace from '../../../components/Trace.astro';
 import Goals from '../../../components/Goals.astro';
 import Quiz from '../../../components/Quiz.astro';
 import Flow from '../../../components/Flow.astro';
@@ -27,6 +28,12 @@ import { LinkCard, Steps } from '@astrojs/starlight/components';
 `mutableStateOf` membuat kotak nilai yang **diamati**. Saat Compose menjalankan fungsi dan fungsi itu membaca `keyword`, Compose mencatat "fungsi ini bergantung pada keyword". Begitu nilainya diganti, hanya fungsi yang tercatat yang dijalankan ulang. `remember` diperlukan agar kotak itu tidak dibuat baru setiap kali fungsi dipanggil ulang.
 
 <Flow animate title="Satu putaran state" dir="row" steps={[{"t": "Event", "s": "pengguna mengetik", "c": "#FDD835", "a": "onValueChange"}, {"t": "State", "s": "keyword = it", "c": "#3DDC84", "a": "Compose tahu"}, {"t": "Recomposition", "s": "StateDemoScreen dipanggil ulang", "c": "#BA68C8", "a": "gambar"}, {"t": "UI", "s": "\"Kata kunci: Laut…\"", "c": "#64B5F6"}]} loop="terus berulang setiap huruf diketik" />
+
+## Ikuti satu huruf
+
+Tekan ▶ Putar untuk melihat satu huruf berjalan dari keyboard sampai ke Text.
+
+<Trace title="Satu putaran recomposition" steps={[{"file": "StateDemoScreen.kt", "code": "var keyword by rememberSaveable { mutableStateOf(\"\") }\nOutlinedTextField(\n    value = keyword,\n    onValueChange = { keyword = it },\n    label = { Text(\"Ketik judul buku\") }\n)\nText(\"Kata kunci: $keyword\")\nText(\"Jumlah karakter: ${keyword.length}\")", "hl": [1], "note": "Layar sudah berisi \"Lau\". Nilainya disimpan di state keyword.", "state": [["keyword", "\"Lau\""]], "screen": "<p class=\"txt\"><b>Demo State Pencarian Buku</b></p><div class=\"input\" style=\"width:auto\"><span class=\"val\">Lau</span></div><p class=\"txt\">Kata kunci: Lau</p><p class=\"txt\">Jumlah karakter: 3</p><span class=\"btn\">Kosongkan</span>"}, {"file": "StateDemoScreen.kt", "code": "var keyword by rememberSaveable { mutableStateOf(\"\") }\nOutlinedTextField(\n    value = keyword,\n    onValueChange = { keyword = it },\n    label = { Text(\"Ketik judul buku\") }\n)\nText(\"Kata kunci: $keyword\")\nText(\"Jumlah karakter: ${keyword.length}\")", "hl": [4], "note": "Pengguna mengetik \"t\". TextField tidak mengubah dirinya sendiri, ia hanya memanggil onValueChange.", "state": [["it", "\"Laut\""], ["keyword", "\"Lau\""]], "screen": "<p class=\"txt\"><b>Demo State Pencarian Buku</b></p><div class=\"input\" style=\"width:auto\"><span class=\"val\">Lau</span></div><p class=\"txt\">Kata kunci: Lau</p><p class=\"txt\">Jumlah karakter: 3</p><span class=\"btn\">Kosongkan</span>"}, {"file": "StateDemoScreen.kt", "code": "var keyword by rememberSaveable { mutableStateOf(\"\") }\nOutlinedTextField(\n    value = keyword,\n    onValueChange = { keyword = it },\n    label = { Text(\"Ketik judul buku\") }\n)\nText(\"Kata kunci: $keyword\")\nText(\"Jumlah karakter: ${keyword.length}\")", "hl": [1, 4], "note": "keyword = it mengubah state. Compose mencatat bahwa nilai ini dibaca oleh beberapa Composable.", "state": [["keyword", "\"Laut\""]], "screen": "<p class=\"txt\"><b>Demo State Pencarian Buku</b></p><div class=\"input\" style=\"width:auto\"><span class=\"val\">Lau</span></div><p class=\"txt\">Kata kunci: Lau</p><p class=\"txt\">Jumlah karakter: 3</p><span class=\"btn\">Kosongkan</span>"}, {"file": "StateDemoScreen.kt", "code": "var keyword by rememberSaveable { mutableStateOf(\"\") }\nOutlinedTextField(\n    value = keyword,\n    onValueChange = { keyword = it },\n    label = { Text(\"Ketik judul buku\") }\n)\nText(\"Kata kunci: $keyword\")\nText(\"Jumlah karakter: ${keyword.length}\")", "hl": [3, 7, 8], "note": "Recomposition: hanya Composable yang membaca keyword yang dipanggil ulang.", "state": [["digambar ulang", "TextField, 2 Text"], ["panjang", "4"]], "screen": "<p class=\"txt\"><b>Demo State Pencarian Buku</b></p><div class=\"input\" style=\"width:auto\"><span class=\"val\">Laut</span></div><p class=\"txt\">Kata kunci: Laut</p><p class=\"txt\">Jumlah karakter: 4</p><span class=\"btn\">Kosongkan</span>"}]} />
 
 
 <Block kind="definisi">
