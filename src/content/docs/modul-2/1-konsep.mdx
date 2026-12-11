@@ -1,0 +1,112 @@
+---
+title: 1 Konsep RecyclerView
+description: Eclair (Android 2.0 · API 5). Commit c0.
+sidebar:
+  order: 1
+  badge: c0
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="eclair" name="Eclair" version="ANDROID 2.0 · API 5" part="Bagian 1" title="Konsep & project baru" color="#A1887F" commits={['c0']} note={'Eclair punya isi yang sama di setiap potongnya, seperti item RecyclerView yang memakai satu layout berulang.'} />
+
+<Goals learn={["Alasan RecyclerView lebih hemat dari ScrollView", "4 komponen RecyclerView", "Menyiapkan project & plugin parcelize"]} need={[["Modul 1: Intent", "/modul-1/4-toast-intent/"]]} />
+
+<Kind kind="teori" />
+
+## Kenapa bukan ScrollView?
+
+Bayangkan daftar 1.000 menu. ScrollView membuat 1.000 kartu sekaligus walau hanya 5 yang terlihat. RecyclerView hanya membuat kira-kira sebanyak kartu yang muat di layar plus beberapa cadangan. Saat digulir, kartu yang keluar dari atas dimasukkan ke **pool**, lalu dipakai lagi untuk data yang masuk dari bawah; yang diganti hanya isinya lewat `onBindViewHolder`.
+
+<Flow animate title="Siklus daur ulang saat scroll" dir="row" steps={[{"t": "Kartu keluar layar", "s": "ViewHolder lepas", "c": "#FFB74D", "a": "masuk"}, {"t": "Recycled pool", "s": "ViewHolder siap pakai", "c": "#BA68C8", "a": "ambil"}, {"t": "onBindViewHolder", "s": "isi data posisi baru", "c": "#3DDC84", "a": "tampil"}, {"t": "Kartu masuk layar", "s": "View yang sama, data baru", "c": "#64B5F6"}]} loop="onCreateViewHolder hanya dipanggil bila pool kosong" />
+
+
+<Block kind="definisi">
+
+**RecyclerView** menampilkan daftar panjang dengan hanya membuat View sebanyak yang terlihat di layar. Saat digulir, View yang keluar layar **didaur ulang** untuk item berikutnya.
+
+</Block>
+
+<Block kind="web">
+Mirip *virtualized list* (react-window): hanya baris yang terlihat yang dirender.
+
+```js
+// 1000 data, tapi hanya ±8 <div> yang benar-benar ada di DOM
+<FixedSizeList itemCount={1000} itemSize={120}>{Row}</FixedSizeList>
+```
+</Block>
+
+<Block kind="mistake">ScrollView + LinearLayout berisi ratusan View → memori boros dan scroll patah-patah di HP kelas bawah.</Block>
+
+## 4 komponen RecyclerView
+
+<Flow title="Siapa memanggil siapa" dir="row" steps={[{"t": "Data", "s": "ArrayList<Menu>", "c": "#FDD835", "a": "diberikan ke"}, {"t": "ListMenuAdapter", "s": "create / bind / count", "c": "#3DDC84", "a": "membuat"}, {"t": "ListViewHolder", "s": "imgPhoto · tvName · tvDescription", "c": "#64B5F6", "a": "dipasang ke"}, {"t": "RecyclerView", "s": "+ LinearLayoutManager", "c": "#BA68C8"}]} />
+
+
+| Komponen | Tugas | File |
+|---|---|---|
+| Layout item | Tampilan satu baris | `item_row_menu.xml` |
+| Data class | Bentuk satu data | `Menu.kt` |
+| Adapter + ViewHolder | Menghubungkan data ke View | `ListMenuAdapter.kt` |
+| LayoutManager | Menyusun item (list/grid) | `MainActivity.kt` |
+
+<Block kind="sintaks">
+
+```kotlin
+rvMenu.layoutManager = LinearLayoutManager(this)
+rvMenu.adapter = ListMenuAdapter(list)
+```
+
+</Block>
+
+<Block kind="mistake">Lupa memasang LayoutManager → RecyclerView kosong **tanpa pesan error**. Selalu cek dua baris ini dulu.</Block>
+
+<Kind kind="diff" at="c0 / c11" />
+
+## c0 Project baru + kotlin-parcelize
+
+<Steps>
+
+1. **New Project → Empty Views Activity**, nama *My Restaurant RecyclerView*, package `com.namaanda.myrestaurantrecyclerview`, API 24, Kotlin DSL.
+2. Buka **build.gradle.kts (Module :app)**, tambahkan plugin di bawah.
+3. Klik **Sync Now**.
+
+</Steps>
+
+<Commit hash="352f1b3" msg="init: project + plugin kotlin-parcelize" add={1}>
+
+<Phone slot="preview" screen="hello" caption="template Empty Views Activity" />
+
+<SplitDiff
+	file="app/build.gradle.kts"
+	lang="kotlin"
+	beforeLabel="L1–4"
+	afterLabel="L1–5"
+	ins="3"
+	before={`
+plugins {
+    alias(libs.plugins.android.application)
+}`}
+	after={`
+plugins {
+    alias(libs.plugins.android.application)
+    id("kotlin-parcelize")
+}`}
+/>
+
+</Commit>
+
+Plugin ini disiapkan untuk mengirim objek `Menu` utuh lewat Intent (bonus tugas).
+
+<LinkCard title="Dokumentasi: Parcelable implementation generator" href="https://developer.android.com/kotlin/parcelize" />
+
+<Quiz items={[{"q": "Apa yang membuat RecyclerView hemat memori?", "o": ["Gambar dikompres", "View kartu didaur ulang untuk data lain saat scroll", "Semua item dibuat di awal", "Memakai database"], "a": 1, "e": "Hanya ±sejumlah kartu yang terlihat yang dibuat; sisanya memakai ulang ViewHolder dari pool."}, {"q": "RecyclerView tampil kosong tanpa error. Penyebab paling umum?", "o": ["Lupa LayoutManager atau adapter", "Gambar terlalu besar", "Salah warna", "Plugin parcelize belum ada"], "a": 0, "e": "Tanpa LayoutManager/adapter RecyclerView tidak tahu cara menyusun item."}]} />

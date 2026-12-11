@@ -1,0 +1,119 @@
+---
+title: 6 Klik Item
+description: Marshmallow (Android 6.0 · API 23). Commit c10 + bonus.
+sidebar:
+  order: 6
+  badge: c10
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="marshmallow" name="Marshmallow" version="ANDROID 6.0 · API 23" part="Bagian 6" title="Klik item" color="#F8BBD0" commits={['c10']} note={'Marshmallow empuk saat ditekan. Kartu menu kita kini bereaksi saat disentuh.'} />
+
+<Goals learn={["Menangani klik item di Adapter", "Callback fungsi agar Adapter bisa dipakai ulang", "GridLayoutManager"]} need={[["5 Hubungkan di MainActivity", "/modul-2/5-mainactivity/"]]} />
+
+<Kind kind="teori" />
+
+## Klik pada item
+
+Listener dipasang di `onBindViewHolder` karena di situlah kita tahu data posisi saat ini. Versi bonus memindahkan keputusan "apa yang terjadi saat diklik" ke MainActivity lewat parameter fungsi `(Menu) -> Unit`. Adapter jadi bisa dipakai ulang: hari ini menampilkan Toast, di tugas membuka detail, tanpa mengubah isi Adapter.
+
+<Flow title="Callback klik (bonus)" dir="row" steps={[{"t": "Tap kartu", "s": "holder.itemView", "c": "#FDD835", "a": "onClick(menu)"}, {"t": "Lambda di MainActivity", "s": "diberikan lewat konstruktor", "c": "#3DDC84", "a": "putuskan"}, {"t": "Toast / Intent detail", "s": "aksi bebas", "c": "#64B5F6"}]} />
+
+
+<Block kind="definisi">
+
+Listener klik dipasang di `holder.itemView` (seluruh kartu) di dalam `onBindViewHolder`. Context diambil dari `itemView` karena **Adapter bukan Activity**.
+
+</Block>
+
+<Block kind="web">
+
+```js
+card.addEventListener("click", () =>
+  toast(`Menu yang kamu pilih ${menu.name}`))
+```
+
+</Block>
+
+<Block kind="mistake" title="Koreksi modul">`adapterPosition` di kode modul sudah *deprecated*. Pakai variabel `name` hasil destructuring atau `holder.bindingAdapterPosition`.</Block>
+
+<Kind kind="diff" at="c10 / c11" />
+
+## c10 onClick item
+
+<Commit hash="4a3393b" msg="feat: onClick item" add={5}>
+
+<Phone slot="preview" screen="custom" toast="Menu yang kamu pilih Sate" caption="tap kartu SATE">
+	<div class="bar">My Restaurant RecyclerView</div>
+	<span class="card"><span class="pic"></span><b>RENDANG</b>Hidangan daging sapi empuk…</span>
+	<span class="card"><span class="pic" style="background:linear-gradient(135deg,#ffd54f,#a1887f)"></span><b>NASI GORENG</b>Menu ikonik sejuta umat…</span>
+	<span class="card"><span class="pic" style="background:linear-gradient(135deg,#ff8a65,#6d4c41)"></span><b>SATE</b>Sate daging ayam yang dibakar…</span>
+</Phone>
+
+```kotlin title="java/…/ListMenuAdapter.kt" ins={1,9-12}
+import android.widget.Toast
+// ⋯
+    override fun onBindViewHolder(holder: ListViewHolder, position: Int) {
+        val (name, description, photo) = listMenu[position]
+        holder.imgPhoto.setImageResource(photo)
+        holder.tvName.text = name
+        holder.tvDescription.text = description
+
+        holder.itemView.setOnClickListener {
+            Toast.makeText(holder.itemView.context, "Menu yang kamu pilih $name",
+                Toast.LENGTH_SHORT).show()
+        }
+    }
+```
+
+</Commit>
+
+## Bonus: callback & GridLayoutManager
+
+Agar Adapter tidak perlu tahu apa yang terjadi saat diklik, kirim aksinya sebagai parameter fungsi (callback) dari MainActivity.
+
+```kotlin title="java/…/ListMenuAdapter.kt" ins={3,8}
+class ListMenuAdapter(
+    private val listMenu: ArrayList<Menu>,
+    private val onClick: (Menu) -> Unit
+) : RecyclerView.Adapter<ListMenuAdapter.ListViewHolder>() {
+    // ⋯
+    override fun onBindViewHolder(holder: ListViewHolder, position: Int) {
+        // ⋯
+        holder.itemView.setOnClickListener { onClick(listMenu[position]) }
+    }
+}
+```
+
+```kotlin title="java/…/MainActivity.kt" ins={2,3-5}
+private fun showRecyclerList() {
+    rvMenu.layoutManager = GridLayoutManager(this, 2)
+    rvMenu.adapter = ListMenuAdapter(list) { menu ->
+        Toast.makeText(this, "Menu yang kamu pilih ${menu.name}", Toast.LENGTH_SHORT).show()
+    }
+}
+```
+
+<Phone screen="custom" caption="GridLayoutManager(this, 2)">
+	<div class="bar">My Restaurant RecyclerView</div>
+	<div class="grid">
+		<span class="card"><span class="pic"></span><b>RENDANG</b>Hidangan daging…</span>
+		<span class="card"><span class="pic" style="background:linear-gradient(135deg,#ffd54f,#a1887f)"></span><b>NASI GORENG</b>Menu ikonik…</span>
+		<span class="card"><span class="pic" style="background:linear-gradient(135deg,#ff8a65,#6d4c41)"></span><b>SATE</b>Sate daging ayam…</span>
+		<span class="card"><span class="pic" style="background:linear-gradient(135deg,#fff176,#8d6e63)"></span><b>SOTO BANJAR</b>Soto ayam berkuah…</span>
+	</div>
+</Phone>
+
+<LinkCard title="Dokumentasi: GridLayoutManager" href="https://developer.android.com/reference/androidx/recyclerview/widget/GridLayoutManager" />
+
+<Quiz items={[{"q": "Context untuk Toast di dalam Adapter diambil dari…", "o": ["this", "holder.itemView.context", "MainActivity()", "applicationContext()"], "a": 1, "e": "Adapter bukan Activity, jadi context diambil dari View."}, {"q": "Agar daftar tampil 2 kolom, ganti LayoutManager menjadi…", "o": ["LinearLayoutManager(this, 2)", "GridLayoutManager(this, 2)", "StaggeredGrid()", "ConstraintLayout"], "a": 1, "e": "GridLayoutManager(context, spanCount)."}]} />

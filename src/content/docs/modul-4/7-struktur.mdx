@@ -1,0 +1,36 @@
+---
+title: 7 Struktur Project
+description: Susunan folder akhir Perpustakaan Mini (MVVM).
+sidebar:
+  order: 7
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+Tampilan panel **Project** (mode *Android*) setelah c15. File **tebal** dibuat atau diubah di modul ini.
+
+<FileTree>
+- app
+  - kotlin+java
+    - com.namaanda.perpustakaanmini
+      - [**MainActivity.kt**](/modul-4/8-kode-lengkap/#mainactivitykt) memanggil LibraryApp
+      - model
+        - [Book.kt](/modul-3/8-kode-lengkap/#modelbookkt)
+      - data
+        - [SampleBooks.kt](/modul-3/8-kode-lengkap/#datasamplebookskt)
+        - [**BookRepository.kt**](/modul-4/8-kode-lengkap/#databookrepositorykt) pintu masuk data
+      - viewmodel
+        - [**LibraryUiState.kt**](/modul-4/8-kode-lengkap/#viewmodellibraryuistatekt)
+        - [**LibraryViewModel.kt**](/modul-4/8-kode-lengkap/#viewmodellibraryviewmodelkt)
+      - ui
+        - [**HomeScreen.kt**](/modul-4/8-kode-lengkap/#uihomescreenkt)
+        - [**BookListScreen.kt**](/modul-4/8-kode-lengkap/#uibooklistscreenkt) stateless
+        - [**FavoritesScreen.kt**](/modul-4/8-kode-lengkap/#uifavoritesscreenkt)
+        - [**BookDetailScreen.kt**](/modul-4/8-kode-lengkap/#uibookdetailscreenkt)
+        - theme/
+      - navigation
+        - [**LibraryApp.kt**](/modul-4/8-kode-lengkap/#navigationlibraryappkt) Scaffold + NavigationBar + NavHost
+        - ~~LibraryNavGraph.kt~~ dihapus di c9
+- Gradle Scripts
+  - [**build.gradle.kts (Module :app)**](/modul-4/8-kode-lengkap/#buildgradlekts-module-app) lifecycle-viewmodel/runtime-compose
+</FileTree>

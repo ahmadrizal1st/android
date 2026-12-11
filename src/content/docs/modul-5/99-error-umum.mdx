@@ -1,0 +1,25 @@
+---
+title: Error Umum
+description: Pesan error yang sering muncul di Modul 5 beserta penyebab dan perbaikannya.
+sidebar:
+  order: 90
+---
+
+import Block from '../../../components/Block.astro';
+
+Cocokkan pesan di panel **Build** atau **Logcat** dengan kolom pertama. Baca error **pertama** yang muncul; error berikutnya sering hanya akibat dari error pertama.
+
+| Pesan / gejala | Penyebab | Perbaikan |
+|---|---|---|
+| `KSP plugin not found / incompatible` | Versi KSP tidak cocok versi Kotlin | Pilih KSP berawalan versi Kotlin di libs.versions.toml (c1) |
+| `Unresolved reference: room` | Dependency Room belum masuk / Sync gagal | Cek app/build.gradle.kts lalu Sync (c2) |
+| `Cannot create implementation for LibraryDatabase` | KSP atau room-compiler belum aktif | id("com.google.devtools.ksp") + ksp("androidx.room:room-compiler:…") |
+| `Cannot access database on the main thread` | Fungsi DAO tulis tanpa suspend / dipanggil dari UI | Tandai suspend, panggil lewat viewModelScope.launch |
+| `Cannot create an instance of LibraryViewModel` | viewModel() tanpa factory | viewModel(factory = LibraryViewModelFactory(repository)) (c15) |
+| `NumberFormatException saat isi stok` | toInt() pada teks bukan angka | Pakai toIntOrNull() dan validasi (c11) |
+| `Crash saat navigate("form")` | Argumen bookId tanpa defaultValue | navArgument("bookId") &#123; defaultValue = "" &#125; |
+| `SQLiteConstraintException: UNIQUE` | Insert dengan ID yang sudah ada | Pakai save() (insert atau update) bukan insert langsung |
+| `Buku yang dihapus muncul lagi` | Seed dijalankan otomatis | Seed hanya lewat tombol dan saat tabel kosong |
+| `Data hilang saat diuji` | Clear Storage atau uninstall | Jangan lakukan saat menguji; force stop saja |
+
+<Block kind="tip">Klik kanan simbol merah lalu tekan <kbd>Alt</kbd>+<kbd>Enter</kbd> (Mac: <kbd>Option</kbd>+<kbd>Return</kbd>) untuk melihat saran perbaikan dari Android Studio.</Block>

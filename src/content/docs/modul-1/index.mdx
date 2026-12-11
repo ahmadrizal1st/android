@@ -1,0 +1,101 @@
+---
+title: Pembuka
+description: Cara membaca modul, peta commit, hasil akhir, dan Minimum SDK.
+sidebar:
+  order: 0
+---
+
+import Kbd from '../../../components/Kbd.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+import SplitDiff from '../../../components/SplitDiff.astro';
+
+<Kind kind="pembuka" />
+
+**Modul 1 Komponen Dasar Android: Activity & Intent**
+Pemrograman Berbasis Platform · Prodi Informatika · Universitas AKPRIND Indonesia · Dosen: John Doe
+
+## Cara membaca modul ini
+
+Baca seperti Pull Request di GitHub: **kiri = kode sebelum, kanan = kode sesudah**.
+
+<SplitDiff
+	file="activity_main.xml"
+	lang="xml"
+	beforeLabel="SEBELUM · L11–13"
+	afterLabel="SESUDAH · L11–14"
+	del="2"
+	ins="2-3"
+	before={`
+<!-- Header -->
+android:text="Hi"
+<!-- Input -->`}
+	after={`
+<!-- Header -->
+android:text="@string/hi"
+<ImageView ... />
+<!-- Input -->`}
+/>
+
+- Baris **hijau** = baris yang ditambahkan, baris **merah** = baris yang dihapus.
+- Baris tanpa warna = tidak berubah (patokan posisi).
+- `L11–46` = rentang nomor baris. Buka file yang sama di Android Studio, lalu cari baris tersebut.
+
+<Block kind="tip">Ketik bertahap dengan <Kbd win="Ctrl+Space" mac="⌃+Space" /> (code completion), jangan copy-paste.</Block>
+
+<Block kind="tip" title="Bahan rujukan">Ketemu istilah asing? Buka [Glosarium](/modul-1/98-glosarium/) modul ini. Error saat build? Cek [Error Umum](/modul-1/99-error-umum/). Keduanya ada di bagian bawah sidebar.</Block>
+
+## Peta commit: 12 langkah + 1 cabang tugas
+
+| Commit | Materi | Bagian |
+|---|---|---|
+| c0 | Project awal | [Donut · Activity](/modul-1/1-activity/) |
+| c1 – c3 | Root LinearLayout, header profil, input + 3 tombol | [Gingerbread · View & Layout](/modul-1/2-view-layout/) |
+| c4 – c5 | String resource, bersihkan lint | [KitKat · Best practice](/modul-1/3-string-lint/) |
+| c6 – c8 | Toast, Explicit Intent, Implicit Intent | [Lollipop · Toast & Intent](/modul-1/4-toast-intent/) |
+| c9 – c10 | FormActivity, terima data | [Nougat · Activity kedua](/modul-1/5-form-activity/) |
+| c11 | Uji 5 skenario | [Pie · Pengujian](/modul-1/6-pengujian/) |
+| t1 – t3 | Input usia, kirim String + Int, ResultActivity | [Baklava · Tugas](/modul-1/7-tugas/) (branch `tugas/pendaftaran-acara`) |
+
+## Hasil akhir: Profile & Feedback Dashboard
+
+<div class="phone-grid">
+	<Phone screen="main" lint value="John Doe" caption="MainActivity · LinearLayout" />
+	<Phone screen="form" sender="John Doe" caption="FormActivity · ConstraintLayout" />
+	<Phone screen="browser" caption="Browser · aplikasi lain" />
+</div>
+
+1. **MainActivity** (LinearLayout): header profil, input nama, tombol *Show Toast*, *Open Form (Explicit Intent)*, *Open Website (Implicit Intent)*.
+2. **FormActivity** (ConstraintLayout): sapaan `Hello, John Doe! Write your message:`, kolom pesan, tombol *Save*.
+3. **Browser** (aplikasi lain): membuka `akprind.ac.id`.
+
+Enam konsep yang dikuasai: Activity & Lifecycle, View & ViewGroup, LinearLayout, ConstraintLayout, Toast, Explicit & Implicit Intent. Plus validasi input, string resource, dan membersihkan warning lint.
+
+## Versi Android & arti Minimum SDK
+
+| Nama kode | Versi | API |
+|---|---|---|
+| Cupcake | 1.5 | 3 |
+| Donut | 1.6 | 4 |
+| Gingerbread | 2.3 | 9–10 |
+| KitKat | 4.4 | 19–20 |
+| Lollipop | 5.x | 21–22 |
+| **Nougat** | **7.x** | **24–25** |
+| Pie | 9 | 28 |
+| Baklava\* | 16 | 36 |
+| Cinnamon Bun\* | 17 | 37 |
+
+\* nama kode internal (sejak Android 10 tidak dipakai untuk branding publik).
+
+**Minimum SDK = API 24 (Nougat).** Aplikasi hanya bisa di-install di Android 7.0 ke atas. Menurut wizard Android Studio, ini mencakup ±99% perangkat aktif.
+
+```kotlin title="build.gradle.kts (Module :app)"
+minSdk = 24
+```
+
+<Block kind="mistake" title="Trade-off">minSdk terlalu tinggi = sedikit perangkat bisa install. Terlalu rendah = banyak API baru tidak tersedia.</Block>
+
+<LinkCard title="Dokumentasi: <uses-sdk> & API level" href="https://developer.android.com/guide/topics/manifest/uses-sdk-element" />

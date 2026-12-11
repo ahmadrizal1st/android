@@ -1,0 +1,31 @@
+---
+title: Pembuka
+description: "Perpustakaan Mini terhubung ke server lewat REST API."
+sidebar:
+  order: 0
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Flow from '../../../components/Flow.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+
+<Kind kind="pembuka" />
+
+**Modul 6 Networking & REST API**
+Modul tambahan, lanjutan Modul 5. Data buku kini datang dari **server**, Room menjadi **cache**.
+
+<Block kind="tip" title="Bahan rujukan">Ketemu istilah asing? Buka [Glosarium](/modul-6/98-glosarium/) modul ini. Error saat build? Cek [Error Umum](/modul-6/99-error-umum/).</Block>
+
+## Peta langkah
+
+| Bagian | Isi |
+|---|---|
+| [1 Server & dependensi](/modul-6/1-server/) | c0–c1: server lokal, library, izin internet |
+| [2 Retrofit](/modul-6/2-retrofit/) | c2–c3: DTO, BookApi, Network |
+| [3 Offline-first](/modul-6/3-offline-first/) | c4–c5: Repository dan state error |
+| [4 Tampilan & gambar](/modul-6/4-tampilan/) | c6: loading, coba lagi, sampul buku |
+
+<Flow title={"Arsitektur akhir"} dir="row" steps={[{"t": "Server", "s": "json-server", "c": "#BA68C8", "a": "HTTP + JSON"}, {"t": "BookApi", "s": "Retrofit", "c": "#64B5F6", "a": "simpan"}, {"t": "Room", "s": "cache", "c": "#FDD835", "a": "Flow"}, {"t": "ViewModel → UI", "s": "seperti Modul 5", "c": "#3DDC84"}]} />
+
+<LinkCard title="Dokumentasi: Connect to the network" href="https://developer.android.com/develop/connectivity/network-ops/connecting" />

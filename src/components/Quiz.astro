@@ -1,0 +1,128 @@
+---
+// Kuis cek pemahaman. Tanpa menyimpan nilai: pilih jawaban, langsung tahu benar/salah + alasannya.
+interface Q {
+	q: string;
+	o: string[];
+	a: number;
+	e: string;
+}
+interface Props {
+	items: Q[];
+}
+const { items } = Astro.props;
+---
+
+<section class="quiz not-content">
+	<div class="qh">Cek pemahaman</div>
+	{
+		items.map((it, i) => (
+			<div class="q" data-a={it.a}>
+				<p class="qt">
+					<span class="n">{i + 1}</span> {it.q}
+				</p>
+				<div class="opts">
+					{it.o.map((o, j) => (
+						<button type="button" data-i={j}>
+							<span class="k">{'ABCD'[j]}</span>
+							{o}
+						</button>
+					))}
+				</div>
+				<p class="ex" hidden>
+					{it.e}
+				</p>
+			</div>
+		))
+	}
+</section>
+
+<script>
+	for (const q of document.querySelectorAll<HTMLElement>('.quiz .q')) {
+		const a = Number(q.dataset.a);
+		const ex = q.querySelector<HTMLElement>('.ex')!;
+		q.querySelectorAll<HTMLButtonElement>('button').forEach((b) =>
+			b.addEventListener('click', () => {
+				const ok = Number(b.dataset.i) === a;
+				q.querySelectorAll('button').forEach((x) => x.classList.remove('ok', 'no'));
+				b.classList.add(ok ? 'ok' : 'no');
+				if (ok) q.querySelector(`button[data-i="${a}"]`)!.classList.add('ok');
+				ex.hidden = false;
+				ex.dataset.ok = String(ok);
+			})
+		);
+	}
+</script>
+
+<style>
+	.quiz {
+		margin: 2.5rem 0 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		background: var(--sl-color-gray-6);
+		padding: 1rem 1.1rem;
+	}
+	.qh {
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: #fdd835;
+		margin-bottom: 0.4rem;
+	}
+	.q + .q {
+		border-top: 1px solid var(--sl-color-gray-5);
+		margin-top: 0.9rem;
+		padding-top: 0.9rem;
+	}
+	.qt {
+		margin: 0 0 0.6rem;
+		color: var(--sl-color-white);
+	}
+	.n {
+		color: #fdd835;
+		font-weight: 700;
+		margin-right: 0.3rem;
+	}
+	.opts {
+		display: grid;
+		gap: 0.4rem;
+	}
+	button {
+		display: flex;
+		gap: 0.6rem;
+		align-items: baseline;
+		text-align: left;
+		font: inherit;
+		font-size: 0.9rem;
+		padding: 0.45rem 0.7rem;
+		border: 1px solid var(--sl-color-gray-5);
+		background: var(--sl-color-black);
+		color: var(--sl-color-gray-2);
+		cursor: pointer;
+	}
+	button:hover {
+		border-color: var(--android-green, #3ddc84);
+	}
+	.k {
+		font-family: var(--__sl-font-mono);
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+	}
+	button.ok {
+		border-color: #3ddc84;
+		background: color-mix(in srgb, #3ddc84 15%, var(--sl-color-black));
+	}
+	button.no {
+		border-color: #e57373;
+		background: color-mix(in srgb, #e57373 15%, var(--sl-color-black));
+	}
+	.ex {
+		margin: 0.6rem 0 0;
+		font-size: 0.85rem;
+		padding-left: 0.7rem;
+		border-left: 3px solid #3ddc84;
+		color: var(--sl-color-gray-2);
+	}
+	.ex[data-ok='false'] {
+		border-left-color: #e57373;
+	}
+</style>

@@ -1,0 +1,23 @@
+---
+title: Error Umum
+description: Pesan error yang sering muncul di Modul 3 beserta penyebab dan perbaikannya.
+sidebar:
+  order: 90
+---
+
+import Block from '../../../components/Block.astro';
+
+Cocokkan pesan di panel **Build** atau **Logcat** dengan kolom pertama. Baca error **pertama** yang muncul; error berikutnya sering hanya akibat dari error pertama.
+
+| Pesan / gejala | Penyebab | Perbaikan |
+|---|---|---|
+| `Unresolved reference: getValue / setValue` | Kata by tanpa import runtime | Alt+Enter: import androidx.compose.runtime.getValue dan setValue |
+| `UI tidak berubah saat mengetik` | onValueChange tidak mengisi state atau var biasa dipakai | value = keyword, onValueChange = &#123; keyword = it &#125; dengan mutableStateOf |
+| `Unresolved reference: navigation` | Dependency navigation-compose belum ada / belum Sync | Tambah di build.gradle.kts (Module :app) lalu Sync (c11) |
+| `Key was already used` | key LazyColumn tidak unik | Pakai key = &#123; it.id &#125; |
+| `Redeclaration: BookListScreen` | Dua fungsi bernama sama di package yang sama | Hapus file/fungsi ganda |
+| `Unexpected character` | Tanda kutip miring “ ” hasil salin dari modul | Ganti dengan tanda kutip lurus " |
+| `Function … is never used` | Layar belum dipanggil dari setContent/NavHost | Panggil di setContent atau composable(...) |
+| `Judul tertutup status bar` | enableEdgeToEdge tanpa padding | Tambah Modifier.statusBarsPadding() atau pakai Scaffold |
+
+<Block kind="tip">Klik kanan simbol merah lalu tekan <kbd>Alt</kbd>+<kbd>Enter</kbd> (Mac: <kbd>Option</kbd>+<kbd>Return</kbd>) untuk melihat saran perbaikan dari Android Studio.</Block>

@@ -1,0 +1,41 @@
+---
+title: 7 Struktur Project
+description: Susunan folder akhir Perpustakaan Mini (Compose).
+sidebar:
+  order: 7
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+Tampilan panel **Project** (mode *Android*) setelah c15. Tidak ada lagi folder `res/layout`: UI ditulis di Kotlin.
+
+<FileTree>
+- app
+  - manifests
+    - AndroidManifest.xml
+  - kotlin+java
+    - com.namaanda.perpustakaanmini
+      - [**MainActivity.kt**](/modul-3/8-kode-lengkap/#mainactivitykt) memanggil LibraryNavGraph
+      - model
+        - [**Book.kt**](/modul-3/8-kode-lengkap/#modelbookkt) bentuk data
+      - data
+        - [**SampleBooks.kt**](/modul-3/8-kode-lengkap/#datasamplebookskt) sumber data
+      - navigation
+        - [**LibraryNavGraph.kt**](/modul-3/8-kode-lengkap/#navigationlibrarynavgraphkt) alur layar
+      - ui
+        - [**ReviewComposeScreen.kt**](/modul-3/8-kode-lengkap/#uireviewcomposescreenkt)
+        - [**StateDemoScreen.kt**](/modul-3/8-kode-lengkap/#uistatedemoscreenkt)
+        - [**BookListScreen.kt**](/modul-3/8-kode-lengkap/#uibooklistscreenkt)
+        - [**BookDetailScreen.kt**](/modul-3/8-kode-lengkap/#uibookdetailscreenkt)
+        - theme
+          - Color.kt
+          - Theme.kt
+          - Type.kt
+  - res
+    - drawable/
+    - mipmap/
+    - values/
+- Gradle Scripts
+  - [**build.gradle.kts (Module :app)**](/modul-3/8-kode-lengkap/#buildgradlekts-module-app) navigation-compose
+  - libs.versions.toml
+</FileTree>

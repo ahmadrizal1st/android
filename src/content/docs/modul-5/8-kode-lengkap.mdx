@@ -1,0 +1,780 @@
+---
+title: 8 Kode Lengkap
+description: Isi akhir setiap file Modul 5.
+sidebar:
+  order: 8
+---
+
+Kode akhir setelah c15 (tanpa latihan la1). `model/Book.kt` sama dengan [Modul 3](/modul-3/8-kode-lengkap/).
+
+## build.gradle.kts (Project)
+
+```kotlin title="build.gradle.kts"
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.compose) apply false
+    id("com.google.devtools.ksp") version "2.2.21-2.0.4" apply false
+}
+```
+
+## build.gradle.kts (Module :app)
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    id("com.google.devtools.ksp")
+}
+// ⋯ android { } bawaan template
+dependencies {
+    // ⋯ dependensi template
+    implementation("androidx.navigation:navigation-compose:2.10.2")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.room:room-ktx:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
+}
+```
+
+## gradle.properties
+
+```properties title="gradle.properties"
+android.nonTransitiveRClass=true
+android.builtInKotlin=false
+```
+
+## MainActivity.kt
+
+```kotlin title="java/…/MainActivity.kt"
+package com.namaanda.perpustakaanmini
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.MaterialTheme
+import com.namaanda.perpustakaanmini.navigation.LibraryApp
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { MaterialTheme { LibraryApp() } }
+    }
+}
+```
+
+## data/local/BookEntity.kt
+
+```kotlin title="java/…/data/local/BookEntity.kt"
+package com.namaanda.perpustakaanmini.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import com.namaanda.perpustakaanmini.model.Book
+
+@Entity(tableName = "books")
+data class BookEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val author: String,
+    val category: String,
+    val stock: Int,
+    val isFavorite: Boolean = false
+)
+
+fun BookEntity.toBook() = Book(id, title, author, category, stock)
+
+fun Book.toEntity(isFavorite: Boolean = false) =
+    BookEntity(id, title, author, category, stock, isFavorite)
+```
+
+## data/local/BookDao.kt
+
+```kotlin title="java/…/data/local/BookDao.kt"
+package com.namaanda.perpustakaanmini.data.local
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface BookDao {
+    @Query("SELECT * FROM books ORDER BY title COLLATE NOCASE ASC")
+    fun observeAll(): Flow<List<BookEntity>>
+
+    @Query("SELECT * FROM books WHERE id = :bookId LIMIT 1")
+    suspend fun findById(bookId: String): BookEntity?
+
+    @Query("SELECT COUNT(*) FROM books")
+    suspend fun countBooks(): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(book: BookEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(books: List<BookEntity>)
+
+    @Update
+    suspend fun update(book: BookEntity)
+
+    @Delete
+    suspend fun delete(book: BookEntity)
+}
+```
+
+## data/local/LibraryDatabase.kt
+
+```kotlin title="java/…/data/local/LibraryDatabase.kt"
+package com.namaanda.perpustakaanmini.data.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+
+@Database(entities = [BookEntity::class], version = 1, exportSchema = false)
+abstract class LibraryDatabase : RoomDatabase() {
+    abstract fun bookDao(): BookDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: LibraryDatabase? = null
+
+        fun getInstance(context: Context): LibraryDatabase =
+            INSTANCE ?: synchronized(this) {
+                INSTANCE ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    LibraryDatabase::class.java,
+                    "perpustakaan_mini.db"
+                ).build().also { INSTANCE = it }
+            }
+    }
+}
+```
+
+## data/BookRepository.kt
+
+```kotlin title="java/…/data/BookRepository.kt"
+package com.namaanda.perpustakaanmini.data
+
+import com.namaanda.perpustakaanmini.data.local.BookDao
+import com.namaanda.perpustakaanmini.data.local.BookEntity
+import com.namaanda.perpustakaanmini.data.local.toEntity
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.Flow
+
+/** Repository menyembunyikan akses DAO dari ViewModel dan UI. */
+class BookRepository(private val dao: BookDao) {
+    val books: Flow<List<BookEntity>> = dao.observeAll()
+
+    suspend fun save(book: Book) {
+        val old = dao.findById(book.id)
+        if (old == null) {
+            dao.insert(book.toEntity())
+        } else {
+            dao.update(old.copy(
+                title = book.title, author = book.author,
+                category = book.category, stock = book.stock
+            ))
+        }
+    }
+
+    suspend fun delete(bookId: String) {
+        dao.findById(bookId)?.let { dao.delete(it) }
+    }
+
+    suspend fun toggleFavorite(bookId: String) {
+        dao.findById(bookId)?.let {
+            dao.update(it.copy(isFavorite = !it.isFavorite))
+        }
+    }
+
+    /** Data contoh hanya dimasukkan setelah tombol ditekan, bukan otomatis. */
+    suspend fun seedDemoBooks() {
+        if (dao.countBooks() != 0) return
+        val demo = listOf(
+            Book("B001", "Pemrograman Kotlin", "Dewi Pratama", "Pemrograman", 5),
+            Book("B002", "Dasar Basis Data", "Bima Nugraha", "Basis Data", 3),
+            Book("B003", "Algoritma dan Struktur Data", "Alya Putri", "Algoritma", 4),
+            Book("B004", "Pengembangan Aplikasi Android", "Raka Wibowo", "Mobile", 2),
+            Book("B005", "Pengantar Jaringan Komputer", "Sinta Permata", "Jaringan", 0),
+            Book("B006", "Rekayasa Perangkat Lunak", "Fajar Aditya", "RPL", 7)
+        )
+        dao.insertAll(demo.map { it.toEntity() })
+    }
+}
+```
+
+## viewmodel/LibraryUiState.kt
+
+```kotlin title="java/…/viewmodel/LibraryUiState.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Satu representasi state yang diperlukan antarmuka. */
+data class LibraryUiState(
+    val books: List<Book> = emptyList(),
+    val searchQuery: String = "",
+    val favoriteIds: Set<String> = emptySet(),
+    val isLoading: Boolean = true
+) {
+    val visibleBooks: List<Book>
+        get() = books.filter { book ->
+            book.title.contains(searchQuery, ignoreCase = true) ||
+                book.author.contains(searchQuery, ignoreCase = true)
+        }
+
+    val favoriteBooks: List<Book>
+        get() = books.filter { it.id in favoriteIds }
+}
+```
+
+## viewmodel/LibraryViewModel.kt
+
+```kotlin title="java/…/viewmodel/LibraryViewModel.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.local.toBook
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class LibraryViewModel(private val repository: BookRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(LibraryUiState())
+    val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.books.collect { entities ->
+                _uiState.update { previous ->
+                    previous.copy(
+                        books = entities.map { it.toBook() },
+                        favoriteIds = entities.filter { it.isFavorite }
+                            .map { it.id }.toSet(),
+                        isLoading = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun saveBook(book: Book) { viewModelScope.launch { repository.save(book) } }
+    fun deleteBook(id: String) { viewModelScope.launch { repository.delete(id) } }
+    fun toggleFavorite(id: String) { viewModelScope.launch { repository.toggleFavorite(id) } }
+    fun loadDemoBooks() { viewModelScope.launch { repository.seedDemoBooks() } }
+}
+```
+
+## viewmodel/LibraryViewModelFactory.kt
+
+```kotlin title="java/…/viewmodel/LibraryViewModelFactory.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.namaanda.perpustakaanmini.data.BookRepository
+
+class LibraryViewModelFactory(
+    private val repository: BookRepository
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        require(modelClass.isAssignableFrom(LibraryViewModel::class.java))
+        return LibraryViewModel(repository) as T
+    }
+}
+```
+
+## ui/HomeScreen.kt
+
+```kotlin title="java/…/ui/HomeScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun HomeScreen(
+    totalBooks: Int,
+    totalFavorites: Int,
+    onOpenCatalog: () -> Unit,
+    onAddBook: () -> Unit,
+    onSeedDemo: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Perpustakaan Mini", style = MaterialTheme.typography.headlineMedium)
+        Text("Total koleksi: $totalBooks buku")
+        Text("Favorit: $totalFavorites buku")
+        Button(onClick = onOpenCatalog, modifier = Modifier.fillMaxWidth()) {
+            Text("Lihat Katalog")
+        }
+        Button(onClick = onAddBook, modifier = Modifier.fillMaxWidth()) {
+            Text("Tambah Buku")
+        }
+        if (totalBooks == 0) {
+            Button(onClick = onSeedDemo, modifier = Modifier.fillMaxWidth()) {
+                Text("Muat 6 Buku Contoh")
+            }
+        }
+        Text("Data sekarang disimpan di Room dan tetap ada setelah aplikasi ditutup.")
+    }
+}
+```
+
+## ui/BookListScreen.kt
+
+```kotlin title="java/…/ui/BookListScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Stateless: state masuk sebagai parameter, aksi keluar sebagai callback. */
+@Composable
+fun BookListScreen(
+    books: List<Book>,
+    searchQuery: String,
+    favoriteIds: Set<String>,
+    onQueryChange: (String) -> Unit,
+    onBookClick: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onAddBook: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Katalog Buku", style = MaterialTheme.typography.headlineSmall)
+        Button(onClick = onAddBook) { Text("+ Tambah Buku") }
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onQueryChange,
+            label = { Text("Cari judul atau penulis") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("${books.size} buku ditemukan")
+        if (books.isEmpty()) {
+            Text("Belum ada buku atau hasil pencarian kosong.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(items = books, key = { it.id }) { book ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(book.title, style = MaterialTheme.typography.titleMedium)
+                            Text("${book.author} | ${book.category} | stok: ${book.stock}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { onBookClick(book.id) }) { Text("Detail / Edit") }
+                                Button(onClick = { onToggleFavorite(book.id) }) {
+                                    Text(if (book.id in favoriteIds) "Hapus Favorit" else "Tambah Favorit")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+## ui/FavoritesScreen.kt
+
+```kotlin title="java/…/ui/FavoritesScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.namaanda.perpustakaanmini.model.Book
+
+@Composable
+fun FavoritesScreen(
+    favoriteBooks: List<Book>,
+    onBookClick: (String) -> Unit,
+    onRemoveFavorite: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Buku Favorit", style = MaterialTheme.typography.headlineSmall)
+        if (favoriteBooks.isEmpty()) {
+            Text("Belum ada buku favorit. Tambahkan dari Katalog.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(favoriteBooks, key = { it.id }) { book ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(book.title, style = MaterialTheme.typography.titleMedium)
+                            Text("Penulis: ${book.author}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { onBookClick(book.id) }) { Text("Detail") }
+                                Button(onClick = { onRemoveFavorite(book.id) }) { Text("Hapus dari Favorit") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+## ui/BookDetailScreen.kt
+
+```kotlin title="java/…/ui/BookDetailScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.namaanda.perpustakaanmini.model.Book
+
+@Composable
+fun BookDetailScreen(
+    book: Book?,
+    isFavorite: Boolean,
+    onBack: () -> Unit,
+    onEdit: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit
+) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Button(onClick = onBack) { Text("Kembali") }
+        if (book == null) {
+            Text("Buku tidak ditemukan")
+        } else {
+            Text("Detail Buku", style = MaterialTheme.typography.headlineSmall)
+            Text("ID: ${book.id}")
+            Text("Judul: ${book.title}")
+            Text("Penulis: ${book.author}")
+            Text("Kategori: ${book.category}")
+            Text("Stok: ${book.stock}")
+            Button(onClick = { onEdit(book.id) }) { Text("Ubah Buku") }
+            Button(onClick = { onToggleFavorite(book.id) }) {
+                Text(if (isFavorite) "Hapus Favorit" else "Tambah Favorit")
+            }
+            Button(onClick = { confirmDelete = true }) { Text("Hapus Buku") }
+
+            if (confirmDelete) {
+                AlertDialog(
+                    onDismissRequest = { confirmDelete = false },
+                    title = { Text("Konfirmasi Hapus") },
+                    text = { Text("Hapus buku '${book.title}'?") },
+                    confirmButton = {
+                        TextButton(onClick = { confirmDelete = false; onDelete(book.id) }) {
+                            Text("Hapus")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmDelete = false }) { Text("Batal") }
+                    }
+                )
+            }
+        }
+    }
+}
+```
+
+## ui/BookFormScreen.kt
+
+```kotlin title="java/…/ui/BookFormScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.namaanda.perpustakaanmini.model.Book
+import java.util.UUID
+
+@Composable
+fun BookFormScreen(book: Book?, onSave: (Book) -> Unit, onCancel: () -> Unit) {
+    var title by rememberSaveable(book?.id) { mutableStateOf(book?.title ?: "") }
+    var author by rememberSaveable(book?.id) { mutableStateOf(book?.author ?: "") }
+    var category by rememberSaveable(book?.id) { mutableStateOf(book?.category ?: "") }
+    var stockText by rememberSaveable(book?.id) { mutableStateOf(book?.stock?.toString() ?: "") }
+    var error by rememberSaveable(book?.id) { mutableStateOf("") }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(if (book == null) "Tambah Buku" else "Ubah Buku", style = MaterialTheme.typography.headlineSmall)
+        OutlinedTextField(title, { title = it }, label = { Text("Judul buku") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(author, { author = it }, label = { Text("Penulis") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(category, { category = it }, label = { Text("Kategori") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            value = stockText, onValueChange = { stockText = it },
+            label = { Text("Stok (bilangan bulat >= 0)") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+        Button(onClick = {
+            val number = stockText.toIntOrNull()
+            error = when {
+                title.isBlank() -> "Judul wajib diisi"
+                author.isBlank() -> "Penulis wajib diisi"
+                category.isBlank() -> "Kategori wajib diisi"
+                number == null || number < 0 -> "Stok harus bilangan bulat >= 0"
+                else -> ""
+            }
+            if (error.isEmpty()) {
+                onSave(Book(
+                    id = book?.id ?: UUID.randomUUID().toString(),
+                    title = title.trim(), author = author.trim(),
+                    category = category.trim(), stock = number!!
+                ))
+            }
+        }) { Text("Simpan") }
+        Button(onClick = onCancel) { Text("Batal") }
+    }
+}
+```
+
+## navigation/LibraryApp.kt
+
+```kotlin title="java/…/navigation/LibraryApp.kt"
+package com.namaanda.perpustakaanmini.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.local.LibraryDatabase
+import com.namaanda.perpustakaanmini.ui.BookDetailScreen
+import com.namaanda.perpustakaanmini.ui.BookFormScreen
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+import com.namaanda.perpustakaanmini.ui.FavoritesScreen
+import com.namaanda.perpustakaanmini.ui.HomeScreen
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModel
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModelFactory
+
+private const val HOME = "home"
+private const val CATALOG = "catalog"
+private const val FAVORITES = "favorites"
+private const val DETAIL = "detail/{bookId}"
+private const val FORM = "form?bookId={bookId}"
+
+private data class MainTab(val route: String, val label: String, val marker: String)
+
+private val mainTabs = listOf(
+    MainTab(HOME, "Beranda", "B"),
+    MainTab(CATALOG, "Katalog", "K"),
+    MainTab(FAVORITES, "Favorit", "F")
+)
+
+@Composable
+fun LibraryApp() {
+    val appContext = LocalContext.current.applicationContext
+    val repository = remember(appContext) {
+        BookRepository(LibraryDatabase.getInstance(appContext).bookDao())
+    }
+    val vm: LibraryViewModel = viewModel(factory = LibraryViewModelFactory(repository))
+    val state by vm.uiState.collectAsStateWithLifecycle()
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    fun navigateToTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(bottomBar = {
+        if (mainTabs.any { it.route == currentRoute }) {
+            NavigationBar {
+                mainTabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = currentRoute == tab.route,
+                        onClick = { navigateToTab(tab.route) },
+                        icon = { Text(tab.marker) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        }
+    }) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = HOME,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(HOME) {
+                HomeScreen(
+                    totalBooks = state.books.size,
+                    totalFavorites = state.favoriteBooks.size,
+                    onOpenCatalog = { navigateToTab(CATALOG) },
+                    onAddBook = { navController.navigate("form") },
+                    onSeedDemo = vm::loadDemoBooks
+                )
+            }
+            composable(CATALOG) {
+                BookListScreen(
+                    books = state.visibleBooks,
+                    searchQuery = state.searchQuery,
+                    favoriteIds = state.favoriteIds,
+                    onQueryChange = vm::updateSearchQuery,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onToggleFavorite = vm::toggleFavorite,
+                    onAddBook = { navController.navigate("form") }
+                )
+            }
+            composable(FAVORITES) {
+                FavoritesScreen(
+                    favoriteBooks = state.favoriteBooks,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onRemoveFavorite = vm::toggleFavorite
+                )
+            }
+            composable(
+                route = DETAIL,
+                arguments = listOf(navArgument("bookId") { type = NavType.StringType })
+            ) { entry ->
+                val id = entry.arguments?.getString("bookId")
+                val book = state.books.firstOrNull { it.id == id }
+                BookDetailScreen(
+                    book = book,
+                    isFavorite = book != null && book.id in state.favoriteIds,
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate("form?bookId=$it") },
+                    onDelete = { vm.deleteBook(it); navController.popBackStack() },
+                    onToggleFavorite = vm::toggleFavorite
+                )
+            }
+            composable(
+                route = FORM,
+                arguments = listOf(navArgument("bookId") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                })
+            ) { entry ->
+                val bookId = entry.arguments?.getString("bookId").orEmpty()
+                val selected = state.books.firstOrNull { it.id == bookId }
+                if (bookId.isNotEmpty() && selected == null) {
+                    Text(if (state.isLoading) "Memuat buku..." else "Buku tidak ditemukan")
+                } else {
+                    BookFormScreen(
+                        book = selected,
+                        onSave = { vm.saveBook(it); navController.popBackStack() },
+                        onCancel = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
+    }
+}
+```
+

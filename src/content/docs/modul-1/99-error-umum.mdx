@@ -1,0 +1,23 @@
+---
+title: Error Umum
+description: Pesan error yang sering muncul di Modul 1 beserta penyebab dan perbaikannya.
+sidebar:
+  order: 90
+---
+
+import Block from '../../../components/Block.astro';
+
+Cocokkan pesan di panel **Build** atau **Logcat** dengan kolom pertama. Baca error **pertama** yang muncul; error berikutnya sering hanya akibat dari error pertama.
+
+| Pesan / gejala | Penyebab | Perbaikan |
+|---|---|---|
+| `Unresolved reference: Toast / Intent` | Import belum ditambahkan | Klik merah → Alt+Enter → Import |
+| `ActivityNotFoundException: FormActivity` | FormActivity tidak terdaftar di Manifest | Buat lewat wizard New → Activity, atau tambah &lt;activity android:name=".FormActivity" /> |
+| `getStringExtra mengembalikan null` | Key putExtra dan getStringExtra berbeda (huruf besar-kecil) | Samakan key persis, simpan sebagai konstanta |
+| `Unresolved reference: R.id.etNama` | id di layout salah ketik atau belum ada | Cek android:id="@+id/etNama" di activity_main.xml |
+| `Hardcoded string "…", should use @string resource` | Lint: teks ditulis langsung di layout | Alt+Enter → Extract string resource |
+| `Missing constraints in ConstraintLayout` | View belum punya constraint vertikal/horizontal | Tambah Top_toBottomOf dan Start/End ke parent |
+| `Tombol tidak bereaksi` | setOnClickListener belum dipasang atau dipasang ke View lain | Cek findViewById memakai id tombol yang benar |
+| `Browser tidak terbuka` | URL tanpa https:// atau emulator tanpa browser | Pakai "https://…" lengkap |
+
+<Block kind="tip">Klik kanan simbol merah lalu tekan <kbd>Alt</kbd>+<kbd>Enter</kbd> (Mac: <kbd>Option</kbd>+<kbd>Return</kbd>) untuk melihat saran perbaikan dari Android Studio.</Block>

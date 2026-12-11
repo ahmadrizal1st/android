@@ -1,0 +1,66 @@
+---
+// Pembuka halaman: tujuan belajar + materi yang sebaiknya sudah dipahami.
+interface Props {
+	learn: string[];
+	need?: [string, string][];
+}
+const { learn, need = [] } = Astro.props;
+---
+
+<div class="goals not-content">
+	<div>
+		<div class="h">Kamu akan belajar</div>
+		<ul>{learn.map((l) => <li>{l}</li>)}</ul>
+	</div>
+	{
+		need.length > 0 && (
+			<div>
+				<div class="h">Prasyarat</div>
+				<ul>
+					{need.map(([t, href]) => (
+						<li>
+							<a href={href}>{t}</a>
+						</li>
+					))}
+				</ul>
+			</div>
+		)
+	}
+</div>
+
+<style>
+	.goals {
+		display: grid;
+		grid-template-columns: 2fr 1fr;
+		gap: 1.5rem;
+		margin: 1.25rem 0;
+		padding: 0.9rem 1.1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-left: 3px solid #64b5f6;
+		background: var(--sl-color-gray-6);
+	}
+	.h {
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: #64b5f6;
+		margin-bottom: 0.35rem;
+	}
+	ul {
+		margin: 0;
+		padding-left: 1.1rem;
+		font-size: 0.9rem;
+	}
+	li + li {
+		margin-top: 0.2rem;
+	}
+	a {
+		color: var(--sl-color-white);
+	}
+	@media (max-width: 50rem) {
+		.goals {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

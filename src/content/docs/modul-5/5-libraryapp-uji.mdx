@@ -1,0 +1,259 @@
+---
+title: 5 LibraryApp & Uji
+description: Oreo (Android 8.0 · API 26). Commit c15 + latihan.
+sidebar:
+  order: 5
+  badge: c15
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="oreo" name="Oreo" version="ANDROID 8.0 · API 26" part="Bagian 5" title="Menyambungkan semuanya & menguji" color="#90CAF9" commits={['c15', 'la1']} note={'Krim di antara dua biskuit: navigasi menyatukan form, detail, dan katalog.'} />
+
+<Goals learn={["Merakit Repository & ViewModel di LibraryApp", "Route opsional form?bookId=", "Menguji CRUD dan persistensi"]} need={[["4 Form & CRUD", "/modul-5/4-form-crud/"]]} />
+
+<Kind kind="teori" />
+
+## Membuat Repository & ViewModel di LibraryApp
+
+`LibraryApp` mengambil `applicationContext`, membuat `BookRepository` sekali dengan `remember`, lalu `viewModel(factory = …)`.
+
+<Block kind="mistake">Memakai context Activity untuk database → bocor memori saat rotasi. Pakai `applicationContext`.</Block>
+
+## Route opsional form?bookId=
+
+Satu destination untuk dua kondisi: tanpa ID → Tambah, dengan ID → Ubah. Jika ID ada tapi buku belum termuat, tampil *"Memuat buku..."*.
+
+<Block kind="mistake">Route form tanpa `defaultValue` → `navigate("form")` crash karena argumen wajib.</Block>
+
+<Kind kind="diff" at="c15 / c15" />
+
+## c15 LibraryApp + form
+
+<Commit hash="1ba8fb4" msg="feat: LibraryApp + form" add={36} rem={7}>
+
+```kotlin title="java/…/navigation/LibraryApp.kt" ins={10,12,20,22,23,25,30,36,48,49,50,52,54,73,92,93,101,103,104,111,124,125,126,130,133,136,137,138,139,141,142,143,144}
+package com.namaanda.perpustakaanmini.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.local.LibraryDatabase
+import com.namaanda.perpustakaanmini.ui.BookDetailScreen
+import com.namaanda.perpustakaanmini.ui.BookFormScreen
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+import com.namaanda.perpustakaanmini.ui.FavoritesScreen
+import com.namaanda.perpustakaanmini.ui.HomeScreen
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModel
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModelFactory
+
+private const val HOME = "home"
+private const val CATALOG = "catalog"
+private const val FAVORITES = "favorites"
+private const val DETAIL = "detail/{bookId}"
+private const val FORM = "form?bookId={bookId}"
+
+private data class MainTab(val route: String, val label: String, val marker: String)
+
+private val mainTabs = listOf(
+    MainTab(HOME, "Beranda", "B"),
+    MainTab(CATALOG, "Katalog", "K"),
+    MainTab(FAVORITES, "Favorit", "F")
+)
+
+@Composable
+fun LibraryApp() {
+    val appContext = LocalContext.current.applicationContext
+    val repository = remember(appContext) {
+        BookRepository(LibraryDatabase.getInstance(appContext).bookDao())
+    }
+    val vm: LibraryViewModel = viewModel(factory = LibraryViewModelFactory(repository))
+    val state by vm.uiState.collectAsStateWithLifecycle()
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    fun navigateToTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(bottomBar = {
+        if (mainTabs.any { it.route == currentRoute }) {
+            NavigationBar {
+                mainTabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = currentRoute == tab.route,
+                        onClick = { navigateToTab(tab.route) },
+                        icon = { Text(tab.marker) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        }
+    }) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = HOME,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(HOME) {
+                HomeScreen(
+                    totalBooks = state.books.size,
+                    totalFavorites = state.favoriteBooks.size,
+                    onOpenCatalog = { navigateToTab(CATALOG) },
+                    onAddBook = { navController.navigate("form") },
+                    onSeedDemo = vm::loadDemoBooks
+                )
+            }
+            composable(CATALOG) {
+                BookListScreen(
+                    books = state.visibleBooks,
+                    searchQuery = state.searchQuery,
+                    favoriteIds = state.favoriteIds,
+                    onQueryChange = vm::updateSearchQuery,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onToggleFavorite = vm::toggleFavorite,
+                    onAddBook = { navController.navigate("form") }
+                )
+            }
+            composable(FAVORITES) {
+                FavoritesScreen(
+                    favoriteBooks = state.favoriteBooks,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onRemoveFavorite = vm::toggleFavorite
+                )
+            }
+            composable(
+                route = DETAIL,
+                arguments = listOf(navArgument("bookId") { type = NavType.StringType })
+            ) { entry ->
+                val id = entry.arguments?.getString("bookId")
+                val book = state.books.firstOrNull { it.id == id }
+                BookDetailScreen(
+                    book = book,
+                    isFavorite = book != null && book.id in state.favoriteIds,
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate("form?bookId=$it") },
+                    onDelete = { vm.deleteBook(it); navController.popBackStack() },
+                    onToggleFavorite = vm::toggleFavorite
+                )
+            }
+            composable(
+                route = FORM,
+                arguments = listOf(navArgument("bookId") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                })
+            ) { entry ->
+                val bookId = entry.arguments?.getString("bookId").orEmpty()
+                val selected = state.books.firstOrNull { it.id == bookId }
+                if (bookId.isNotEmpty() && selected == null) {
+                    Text(if (state.isLoading) "Memuat buku..." else "Buku tidak ditemukan")
+                } else {
+                    BookFormScreen(
+                        book = selected,
+                        onSave = { vm.saveBook(it); navController.popBackStack() },
+                        onCancel = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
+    }
+}
+```
+
+</Commit>
+
+<Block kind="mistake" title="Koreksi modul">Modul kembali menulis `import androidx.navigation.findStartDestination` → yang benar `NavGraph.Companion.findStartDestination`. MainActivity tetap `setContent { MaterialTheme { LibraryApp() } }` tanpa MaterialTheme ganda.</Block>
+
+<Kind kind="test" />
+
+## Checkpoint 5-B: Run & uji CRUD
+
+Urutan: **File → Sync Project with Gradle Files → Build → Make Project → Run app**.
+
+<Steps>
+
+1. Beranda kosong → **Muat 6 Buku Contoh** → 6 buku, terurut judul di Katalog.
+2. **Tambah** buku valid → Simpan → daftar bertambah.
+3. Detail → **Ubah** stok → Simpan → nilai berubah.
+4. **Hapus** → Batal, lalu Hapus → buku hilang dari katalog.
+
+</Steps>
+
+## Uji persistensi
+
+<Flow title="Modul 4 vs Modul 5 setelah force stop" dir="row" steps={[{"t": "Modul 4", "s": "favorit di ViewModel (RAM)", "c": "#FFB74D", "a": "force stop"}, {"t": "Proses mati", "s": "RAM dibersihkan", "c": "#E57373", "a": "buka lagi"}, {"t": "Favorit hilang", "c": "#E57373"}]} />
+<Flow title="" dir="row" steps={[{"t": "Modul 5", "s": "buku & favorit di Room", "c": "#3DDC84", "a": "force stop"}, {"t": "Proses mati", "s": "file .db tetap di disk", "c": "#BA68C8", "a": "buka lagi"}, {"t": "Data utuh", "s": "Flow membaca ulang tabel", "c": "#3DDC84"}]} />
+
+
+| | Modul 4 | Modul 5 |
+|---|---|---|
+| Force stop lalu buka | favorit hilang (ViewModel di memori) | buku, perubahan, dan favorit **tetap** (`perpustakaan_mini.db`) |
+
+<Block kind="tip">Bukan bug: **jangan** Clear Storage atau uninstall saat menguji. Keduanya menghapus file database lokal. Bukti hapus permanen: hapus satu buku → tutup aplikasi → buka lagi → buku tetap tidak ada.</Block>
+
+<Kind kind="tugas" />
+
+## Latihan A & C: validasi tambahan + filter tersedia
+
+Branch `latihan/validasi-filter`.
+
+- [ ] A1. Judul < 3 karakter → `"Judul minimal 3 karakter"`
+- [ ] A2. Stok > 999 → `"Stok maksimal 999"`
+- [ ] A3. Uji: judul kosong, stok huruf, negatif, valid; screenshot di `docs/screenshots/modul-5/`
+- [ ] C. Filter "Hanya tersedia" (stok > 0) + alasan arsitekturnya di README
+
+| Tempat filter | Cocok untuk |
+|---|---|
+| DAO `WHERE stock > 0` | data besar, query di SQL |
+| Repository `map { filter }` | aturan bisnis bersama |
+| UiState `visibleBooks` getter | skala contoh ini (rekomendasi) |
+
+<Commit hash="2827c66" msg="la1: TODO validasi di form" add={2}>
+
+```kotlin title="java/…/ui/BookFormScreen.kt" ins={3-4}
+error = when {
+    title.isBlank() -> "Judul wajib diisi"
+    // TODO Latihan A1: title.trim().length < 3 -> "Judul minimal 3 karakter"
+    // TODO Latihan A2: number > 999 -> "Stok maksimal 999"
+    // ⋯
+}
+```
+
+</Commit>
+
+<Block kind="mistake">Memfilter langsung di Composable → logika tersebar di UI dan tidak konsisten antar layar.</Block>
+
+<Quiz items={[{"q": "Kenapa route form butuh defaultValue = \"\"?", "o": ["Agar navigate(\"form\") tanpa ID tidak crash", "Agar lebih cepat", "Wajib Room", "Untuk tab"], "a": 0, "e": "Argumen tanpa default dianggap wajib."}, {"q": "Setelah force stop, data Modul 5 tetap ada karena…", "o": ["ViewModel bertahan", "Tersimpan di file perpustakaan_mini.db", "Disimpan di Intent", "Emulator menyimpan RAM"], "a": 1, "e": "Room menulis ke disk; jangan Clear Storage saat menguji."}]} />

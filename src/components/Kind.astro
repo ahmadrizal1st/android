@@ -1,0 +1,102 @@
+---
+// Lencana jenis slide (pojok kanan atas di deck) + posisi commit.
+import Icon from './Icon.astro';
+
+const kinds = {
+	teori: { label: 'Teori', icon: 'Book1', color: '#64b5f6' },
+	diff: { label: 'Diff', icon: 'Code', color: '#3ddc84' },
+	test: { label: 'Test', icon: 'Mobile', color: '#ffb74d' },
+	tugas: { label: 'Tugas', icon: 'TaskSquare', color: '#e3b341' },
+	pembuka: { label: 'Pembuka', icon: 'Bookmark', color: '#f48fb1' },
+} as const;
+
+interface Props {
+	kind: keyof typeof kinds;
+	at?: string;
+	next?: string;
+}
+const { kind, at, next } = Astro.props;
+const k = kinds[kind];
+// "c7 / c15" atau "c10–c14 / c15" → posisi di peta commit
+const m = at?.match(/c(\d+)(?:–c(\d+))?\s*\/\s*c(\d+)/);
+const pos = m ? { now: Number(m[2] ?? m[1]), total: Number(m[3]) } : null;
+---
+
+<div class="kind not-content" style={`--c:${k.color}`}>
+	<span class="badge"><Icon name={k.icon} size={15} />{k.label}</span>
+	{at && <span class="at">{at}</span>}
+	{
+		pos && (
+			<span class="prog" title={`Kamu di commit ${pos.now} dari ${pos.total}`}>
+				<span class="bar"><span style={`width:${((pos.now + 1) / (pos.total + 1)) * 100}%`} /></span>
+				<span class="lbl">Kamu di sini: {pos.now + 1} dari {pos.total + 1} langkah</span>
+			</span>
+		)
+	}
+</div>
+{
+	next && (
+		<p class="next not-content">
+			<Icon name="ArrowRight" size={16} />
+			<span>Di commit berikutnya: <strong>{next}</strong></span>
+		</p>
+	)
+}
+
+<style>
+	.kind {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin-top: 2.5rem;
+	}
+	.badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.2rem 0.7rem;
+		border: 1px solid var(--c);
+		border-radius: 999px;
+		color: var(--c);
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+	.at {
+		font-family: var(--__sl-font-mono);
+		font-size: 0.8rem;
+		color: var(--sl-color-gray-3);
+	}
+	.prog {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-left: auto;
+	}
+	.bar {
+		width: 7rem;
+		height: 4px;
+		background: var(--sl-color-gray-5);
+	}
+	.bar span {
+		display: block;
+		height: 100%;
+		background: var(--android-green, #3ddc84);
+	}
+	.lbl {
+		font-size: 0.72rem;
+		color: var(--sl-color-gray-3);
+	}
+	.next {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-top: 1rem;
+		color: var(--sl-color-gray-3);
+	}
+	.next :global(svg),
+	.next strong {
+		color: var(--sl-color-accent);
+	}
+</style>

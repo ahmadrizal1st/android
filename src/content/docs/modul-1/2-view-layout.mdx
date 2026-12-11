@@ -1,0 +1,286 @@
+---
+title: 2 View & LinearLayout
+description: Gingerbread (Android 2.3 · API 9). Commit c1–c3.
+sidebar:
+  order: 2
+  badge: c1–c3
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+
+<Part dessert="gingerbread" name="Gingerbread" version="ANDROID 2.3 · API 9" part="Bagian 2" title="View & LinearLayout" color="#BCAAA4" commits={['c1', 'c2', 'c3']} note={'Gingerbread dibentuk dari potongan-potongan adonan, sama seperti layout yang tersusun dari View-View kecil.'} />
+
+<Goals learn={["Beda View dan ViewGroup", "Menyusun layout dengan LinearLayout", "Memberi id dan ukuran View"]} need={[["1 Activity & Lifecycle", "/modul-1/1-activity/"]]} />
+
+<Kind kind="teori" />
+
+## View vs ViewGroup
+
+Layout XML membentuk **pohon**: ViewGroup menjadi cabang, View menjadi daun. Android mengukur dan menggambar pohon ini dari atas ke bawah, jadi semakin dalam sarangnya, semakin banyak kerja saat layar dibuat.
+
+<Flow title="Pohon layout activity_main.xml" dir="col" steps={[{"t": "LinearLayout (vertical)", "s": "root ViewGroup", "c": "#3DDC84"}, {"t": "LinearLayout (horizontal)", "s": "header: ImageView + 2 TextView", "c": "#64B5F6"}, {"t": "EditText", "s": "etNama", "c": "#FDD835"}, {"t": "Button × 3", "s": "btnToast · btnForm · btnBrowser", "c": "#FDD835"}]} />
+
+
+<Block kind="definisi">
+
+**View** = elemen UI dasar yang dilihat & disentuh pengguna. **ViewGroup** = wadah yang mengatur posisi View di dalamnya.
+
+</Block>
+
+<Block kind="web">
+View ≈ `<button>`, `<img>`. ViewGroup ≈ `<div>` pembungkus.
+
+```html
+<div class="header">      <!-- ViewGroup -->
+  <img src="foto.png">    <!-- View -->
+  <p>Hello, Users!</p>    <!-- View -->
+</div>
+```
+</Block>
+
+<Block kind="sintaks">
+
+```txt
+View     : TextView, Button, ImageView, EditText
+ViewGroup: LinearLayout, ConstraintLayout, FrameLayout, RelativeLayout
+```
+
+</Block>
+
+<Block kind="mistake">ViewGroup bersarang terlalu dalam (nested berlapis-lapis) membuat proses layout lambat.</Block>
+
+<LinkCard title="Dokumentasi: Layouts in views" href="https://developer.android.com/develop/ui/views/layout/declaring-layout" />
+
+<Kind kind="diff" at="c1 / c11" />
+
+## c1 · Ganti root ke LinearLayout
+
+<Commit hash="251007d" msg="refactor: ganti root ke LinearLayout" add={9} rem={10}>
+
+<SplitDiff
+	file="res/layout/activity_main.xml"
+	lang="xml"
+	beforeLabel="L1–19"
+	afterLabel="L1–18"
+	del="2,11-19"
+	ins="2,9-10,13-16"
+	before={`
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".MainActivity">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Hello World!"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>`}
+	after={`
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    tools:context=".MainActivity">
+
+    <!-- Header Profile (LinearLayout Horizontal) -->
+    <!-- Input Name for Validation & Intent -->
+    <!-- Button Navigation & Action -->
+</LinearLayout>`}
+/>
+
+Tag root ConstraintLayout diganti LinearLayout, dan blok TextView "Hello World!" dihapus seluruhnya. Tambahannya `orientation="vertical"` (isi disusun ke bawah) dan `padding="16dp"`. Tiga komentar menjadi kerangka bagian: Header, Input, Button.
+
+</Commit>
+
+<Kind kind="teori" />
+
+## LinearLayout: menyusun dalam satu arah
+
+`orientation="vertical"` menumpuk anak dari atas ke bawah, `horizontal` dari kiri ke kanan. Ukuran tiap anak ditentukan `layout_width`/`layout_height`: `match_parent` mengikuti induk, `wrap_content` secukupnya isi, dan angka `dp` ukuran tetap. `dp` (density-independent pixel) membuat ukuran terlihat sama di layar dengan kepadatan piksel berbeda; untuk teks pakai `sp` agar ikut pengaturan ukuran huruf pengguna.
+
+
+<Block kind="definisi">
+
+ViewGroup yang menjajarkan semua turunannya dalam **satu arah**: vertikal (ke bawah) atau horizontal (ke samping). Header profil = horizontal di dalam vertical (nested).
+
+</Block>
+
+<Block kind="web">
+Persis seperti Flexbox: `orientation="vertical"` ≈ `flex-direction: column`, `orientation="horizontal"` ≈ `flex-direction: row`.
+
+```css
+.root   { display: flex; flex-direction: column; }
+.header { display: flex; flex-direction: row; align-items: center; }
+```
+</Block>
+
+<Block kind="sintaks">
+
+```xml
+android:orientation="vertical | horizontal"
+android:gravity="center_vertical"
+android:layout_marginStart="12dp"
+```
+
+</Block>
+
+<Block kind="mistake">Lupa menulis `orientation` → default-nya horizontal, sehingga semua elemen berjajar ke samping dan keluar layar.</Block>
+
+<LinkCard title="Dokumentasi: Linear layout" href="https://developer.android.com/develop/ui/views/layout/linear" />
+
+<Kind kind="diff" at="c2 / c11" />
+
+## c2 · Header profil
+
+<Commit hash="c329a5d" msg="feat: header profil" add={35}>
+
+<Phone slot="preview" screen="header" caption="MainActivity · LinearLayout" />
+
+```xml title="res/layout/activity_main.xml · SESUDAH · L12–49" ins={2-36}
+    <!-- Header Profile (LinearLayout Horizontal) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="#F0F0F0"
+        android:padding="12dp">
+
+        <ImageView
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:src="@mipmap/ic_launcher_round"
+            android:contentDescription="Profile Photo" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginStart="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Hello, Users!"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Status: Active"
+                android:textSize="14sp"
+                android:textColor="#666666" />
+        </LinearLayout>
+    </LinearLayout>
+    <!-- Input Name for Validation & Intent -->
+```
+
+LinearLayout horizontal dengan background `#F0F0F0` dan `gravity="center_vertical"`. ImageView 60×60dp memakai ikon launcher. LinearLayout vertikal di dalamnya berisi 2 TextView: judul (18sp, bold) dan status (14sp, abu-abu).
+
+</Commit>
+
+<Kind kind="teori" />
+
+## EditText, Button & atribut id
+
+<Block kind="definisi">
+
+**EditText** = kolom input teks. **Button** = tombol yang bisa ditekan. Atribut **id** adalah nama unik agar View bisa diakses dari Kotlin.
+
+</Block>
+
+<Block kind="web">
+Sama seperti `<input id>` dan `<button>` di HTML.
+
+```html
+<input id="etNama" type="text" placeholder="Input Name">
+<button id="btnToast">Show Toast</button>
+```
+</Block>
+
+<Block kind="sintaks">
+
+```xml
+android:id="@+id/etNama"      // @+id = id baru
+android:hint="Input Name"     // = placeholder
+android:inputType="text"
+```
+
+</Block>
+
+<Block kind="mistake">View tanpa id tidak bisa diambil dengan `findViewById`. Gunakan awalan: `et` = EditText, `btn` = Button, `tv` = TextView.</Block>
+
+<LinkCard title="Dokumentasi: Buttons" href="https://developer.android.com/develop/ui/views/components/button" />
+
+<Kind kind="diff" at="c3 / c11" />
+
+## c3 · Input nama & 3 tombol
+
+<Commit hash="aa63627" msg="feat: input nama & 3 tombol" add={28}>
+
+<Phone slot="preview" screen="main" caption="MainActivity · LinearLayout" />
+
+```xml title="res/layout/activity_main.xml · SESUDAH · L50–81" ins={2-9,11-30}
+    <!-- Input Name for Validation & Intent -->
+    <EditText
+        android:id="@+id/etNama"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:hint="Input Name"
+        android:inputType="text"
+        tools:ignore="Autofill" />
+    <!-- Button Navigation & Action -->
+    <Button
+        android:id="@+id/btnToast"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="Show Toast" />
+
+    <Button
+        android:id="@+id/btnForm"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Open Form (Explicit Intent)" />
+
+    <Button
+        android:id="@+id/btnBrowser"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="Open Website (Implicit Intent)" />
+</LinearLayout>
+```
+
+`tools:ignore="Autofill"` menyembunyikan saran autofill yang tidak relevan. Cek IDE: muncul **1 error & 12 warning**. Kita bereskan di bagian berikutnya.
+
+</Commit>
+
+<Quiz items={[{"q": "Mana yang termasuk ViewGroup?", "o": ["TextView", "Button", "LinearLayout", "EditText"], "a": 2, "e": "LinearLayout adalah wadah yang mengatur posisi View di dalamnya."}, {"q": "Agar tinggi View hanya secukupnya isi, pakai…", "o": ["match_parent", "wrap_content", "0dp", "fill_screen"], "a": 1, "e": "wrap_content menyesuaikan ukuran dengan isi; match_parent mengikuti induk."}]} />

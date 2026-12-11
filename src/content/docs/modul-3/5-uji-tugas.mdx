@@ -1,0 +1,101 @@
+---
+title: 5 Uji Fungsional & Tugas B
+description: Vanilla Ice Cream (Android 15 · API 35). Commit c15 + Tugas B.
+sidebar:
+  order: 5
+  badge: c15
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="vanilla" name="Vanilla Ice Cream" version="ANDROID 15 · API 35" part="Bagian 5" title="Uji fungsional & Tugas B" color="#FFF59D" commits={['c15', 'tb1']} note={'Vanilla adalah rasa dasar. Uji semua fungsi dasar sebelum menambah fitur baru.'} />
+
+<Goals learn={["Menguji fungsional aplikasi", "Filter kategori & stok 0 (Tugas B)"]} need={[["4 Navigation", "/modul-3/4-navigation/"]]} />
+
+<Kind kind="test" at="c15 / c15" />
+
+## Checklist fungsional
+
+<Steps>
+
+1. Aplikasi dibuka → enam buku muncul.
+2. Ketik `Kotlin` → daftar berkurang menjadi 1.
+3. Ketik `xyz` → *Buku tidak ditemukan*.
+4. Klik buku B002 → ID, judul, stok sesuai.
+5. Tekan Kembali → katalog tanpa crash; putar layar saat demo State → keyword tetap.
+
+</Steps>
+
+<Phone screen="custom" caption="ketik xyz">
+	<p class="txt"><b>Katalog Perpustakaan</b></p>
+	<div class="input" style="width:auto"><span class="val">xyz</span></div>
+	<p class="txt">0 buku ditemukan</p>
+	<p class="txt muted">Buku tidak ditemukan</p>
+</Phone>
+
+## Solusi masalah
+
+| Pesan / gejala | Cek |
+|---|---|
+| Unresolved reference: navigation | dependency + Sync + import |
+| Function … is never used | belum dipanggil dari setContent/NavHost |
+| Unresolved reference: Book | package & import `model.Book` |
+| Redeclaration: BookListScreen | dua fungsi bernama sama di package sama |
+| Klik item tidak bereaksi | callback masih `{}` → pakai `navigate` |
+| Tampilan tidak berubah | Build output & pemanggilan di setContent |
+
+<Kind kind="tugas" />
+
+## Tugas B: filter kategori, stok 0, daftar kosong
+
+Branch `tugas-b/filter-kategori`.
+
+- [ ] Filter kategori (DropdownMenu / tombol) + state
+- [ ] "Belum tersedia" saat stok 0, ambil dari data Book
+- [ ] Penanda jumlah hasil + UI daftar kosong rapi
+- [ ] Kembali dari detail → keyword masih ada (otomatis lolos: `rememberSaveable` di destination books tetap tersimpan selama ada di back stack)
+
+<Phone screen="custom" caption="filter + stok 0">
+	<p class="txt"><b>Katalog Perpustakaan</b></p>
+	<div class="chips"><span class="chip on">Semua</span><span class="chip">Pemrograman</span><span class="chip">Jaringan</span><span class="chip">RPL</span></div>
+	<span class="card"><b>Pengantar Jaringan Komputer</b>Sinta Permata<br />Jaringan | Stok: 0<br /><span class="red">Belum tersedia</span></span>
+	<span class="card"><b>Rekayasa Perangkat Lunak</b>Fajar Aditya<br />RPL | Stok: 7</span>
+</Phone>
+
+<Commit hash="eae9667" msg="tb1: kerangka tugas B" add={8} rem={1}>
+
+```kotlin title="java/…/ui/BookListScreen.kt" ins={2-3,5,7-8,11,14,18}
+var keyword by rememberSaveable { mutableStateOf("") }
+var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) }
+val categories = books.map { it.category }.distinct()
+val filteredBooks = books.filter {
+    val cocokKata = it.title.contains(keyword, ignoreCase = true) ||
+        it.author.contains(keyword, ignoreCase = true)
+    val cocokKategori = TODO("null = semua kategori")
+    cocokKata && cocokKategori
+}
+// ⋯
+// TODO: Row tombol/FilterChip dari categories + pilihan "Semua"
+Text("${filteredBooks.size} buku ditemukan")
+if (filteredBooks.isEmpty()) {
+    // TODO: UI daftar kosong yang rapi (ikon + pesan + saran)
+    Text("Buku tidak ditemukan")
+// ⋯ di BookRow:
+Text("${book.category} | Stok: ${book.stock}")
+// TODO: if (book.stock == 0) Text("Belum tersedia")
+```
+
+</Commit>
+
+<Block kind="mistake">Menulis kategori atau status secara *hardcoded* di UI: saat data berubah, tampilan jadi salah. Ambil dari model.</Block>
+
+<LinkCard title="Dokumentasi: Chips (FilterChip)" href="https://developer.android.com/develop/ui/compose/components/chip" />
+
+<Quiz items={[{"q": "Keyword masih ada saat kembali dari detail karena…", "o": ["Disimpan di database", "rememberSaveable di destination books tetap ada di back stack", "Intent membawa keyword", "Kebetulan"], "a": 1, "e": "Destination books tidak dihancurkan selama masih di back stack."}, {"q": "Status \"Belum tersedia\" sebaiknya ditentukan dari…", "o": ["Teks hardcode per judul", "book.stock == 0", "Warna kartu", "Urutan daftar"], "a": 1, "e": "Ambil dari data model agar tetap benar saat data berubah."}]} />

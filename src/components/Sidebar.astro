@@ -1,0 +1,186 @@
+---
+// Sidebar bawaan + tombol di bawah untuk mengecilkan/membesarkan sidebar.
+// Status disimpan di localStorage 'sidebar-mini'; kelas awal dipasang skrip di head supaya tidak berkedip.
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import Icon from './Icon.astro';
+
+type Entry = { type: string; label: string; href?: string; isCurrent?: boolean; entries?: Entry[] };
+const short = (label: string) => label.match(/^\d+/)?.[0] ?? label.charAt(0).toUpperCase();
+const groups = (Astro.locals.starlightRoute.sidebar as Entry[])
+	.filter((g) => g.type === 'group')
+	.map((g) => ({
+		label: g.label,
+		head: g.label.match(/Modul\s*(\d+)/)?.[1] ? 'M' + g.label.match(/Modul\s*(\d+)/)![1] : short(g.label),
+		links: (g.entries ?? []).filter((e) => e.type === 'link'),
+	}));
+---
+
+<div class="sb-list"><Default /></div>
+
+<nav class="sb-mini" aria-label="Navigasi ringkas">
+	{
+		groups.map((g) => (
+			<div class="mini-group">
+				<span class="mini-head" data-tip={g.label}>{g.head}</span>
+				{g.links.map((l) => (
+					<a href={l.href} data-tip={l.label} aria-label={l.label} aria-current={l.isCurrent ? 'page' : undefined}>
+						{short(l.label)}
+					</a>
+				))}
+			</div>
+		))
+	}
+</nav>
+
+<div class="mini-tip" aria-hidden="true" hidden></div>
+
+<div class="sb-toggle-wrap sl-hidden md:sl-block">
+	<button type="button" class="sb-toggle" aria-label="Kecilkan sidebar" title="Kecilkan sidebar">
+		<Icon name="SidebarLeft" size={18} class="i-collapse" />
+		<Icon name="SidebarRight" size={18} class="i-expand" />
+		<span>Kecilkan</span>
+	</button>
+</div>
+
+<script>
+	// Tooltip dibuat position: fixed karena panel sidebar memotong apa pun yang keluar dari lebarnya.
+	const tip = document.querySelector<HTMLElement>('.mini-tip');
+	const mini = document.querySelector<HTMLElement>('.sb-mini');
+	if (tip && mini) {
+		document.body.append(tip);
+		const show = (e: Event) => {
+			const el = (e.target as Element).closest<HTMLElement>('[data-tip]');
+			if (!el) return (tip.hidden = true);
+			const r = el.getBoundingClientRect();
+			tip.textContent = el.dataset.tip!;
+			tip.style.top = `${r.top + r.height / 2}px`;
+			tip.style.left = `${r.right + 12}px`;
+			tip.hidden = false;
+		};
+		const hide = () => (tip.hidden = true);
+		mini.addEventListener('mouseover', show);
+		mini.addEventListener('focusin', show);
+		mini.addEventListener('mouseleave', hide);
+		mini.addEventListener('focusout', hide);
+		addEventListener('scroll', hide, { passive: true, capture: true });
+	}
+
+	const root = document.documentElement;
+	document.querySelectorAll<HTMLButtonElement>('.sb-toggle').forEach((btn) => {
+		const sync = () => {
+			const mini = root.classList.contains('sidebar-mini');
+			const key = root.dataset.os === 'mac' ? '⌘B' : 'Ctrl+B';
+			btn.ariaLabel = mini ? 'Besarkan sidebar' : 'Kecilkan sidebar';
+			btn.title = `${btn.ariaLabel} (${key})`;
+		};
+		sync();
+		// Ctrl/⌘ + B seperti VS Code
+		addEventListener('keydown', (e) => {
+			if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b') {
+				e.preventDefault();
+				btn.click();
+			}
+		});
+		btn.addEventListener('click', () => {
+			const mini = root.classList.toggle('sidebar-mini');
+			localStorage.setItem('sidebar-mini', mini ? '1' : '');
+			sync();
+		});
+	});
+</script>
+
+<style>
+	/* menempel penuh ke tepi kiri, kanan, dan bawah sidebar; bentuknya sama saat kecil maupun besar */
+	.sb-toggle-wrap {
+		position: sticky;
+		bottom: 0;
+		margin-inline: calc(-1 * var(--sl-sidebar-pad-x));
+		background: var(--sl-color-bg-sidebar);
+	}
+	.sb-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: flex-start;
+		gap: 0.5rem;
+		width: 100%;
+		/* ikon di posisi yang sama saat kecil (4.5rem) maupun besar */
+		padding: 0 0 0 calc((4.5rem - 18px) / 2 - 1px);
+		height: 3.25rem;
+		border: 1px solid transparent;
+		border-top-color: var(--sl-color-hairline-shade);
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+		cursor: pointer;
+	}
+	.sb-toggle:hover {
+		color: var(--sl-color-accent);
+		border-color: var(--sl-color-accent);
+	}
+	.sb-toggle :global(.i-expand) {
+		display: none;
+	}
+	:global(.sidebar-mini) .sb-toggle span,
+	:global(.sidebar-mini) .sb-toggle :global(.i-collapse) {
+		display: none;
+	}
+	:global(.sidebar-mini) .sb-toggle :global(.i-expand) {
+		display: block;
+	}
+	.sb-mini {
+		display: none;
+	}
+	:global(.mini-tip) {
+		position: fixed;
+		z-index: 100;
+		transform: translateY(-50%);
+		padding: 0.4rem 0.7rem;
+		border: 1px solid var(--sl-color-accent);
+		background: var(--sl-color-bg-nav);
+		color: var(--sl-color-white);
+		font-size: var(--sl-text-sm);
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	@media (min-width: 50rem) {
+		:global(.sidebar-mini) .sb-list {
+			display: none;
+		}
+		:global(.sidebar-mini) .sb-mini {
+			display: flex;
+			flex-direction: column;
+			gap: 1rem;
+		}
+	}
+	.mini-group {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+	.mini-head {
+		padding-bottom: 0.3rem;
+		border-bottom: 1px solid var(--sl-color-hairline-shade);
+		text-align: center;
+		font-size: var(--sl-text-xs);
+		font-weight: 700;
+		color: var(--sl-color-white);
+	}
+	.sb-mini a {
+		display: grid;
+		place-items: center;
+		height: 2.1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		color: var(--sl-color-gray-2);
+		font: 600 0.85rem var(--__sl-font-mono);
+		text-decoration: none;
+	}
+	.sb-mini a:hover {
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-accent);
+	}
+	.sb-mini a[aria-current='page'] {
+		border-color: var(--sl-color-text-accent);
+		background: var(--sl-color-text-accent);
+		color: var(--sl-color-text-invert);
+	}
+</style>

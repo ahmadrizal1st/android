@@ -1,0 +1,109 @@
+---
+// Pembuka bagian bertema versi Android, seperti slide "Bagian N" di deck.
+import versions from '../icons/versions.js';
+
+interface Props {
+	dessert: string;
+	name: string;
+	version: string;
+	part: string;
+	title: string;
+	color: string;
+	commits?: string[];
+	note: string;
+}
+const { dessert, name, version, part, title, color, commits = [], note } = Astro.props;
+---
+
+<div class="part not-content" style={`--c:${color}`}>
+	<span class="dessert"><img src={versions.find((v) => v.name === name)!.img!} alt="" width="68" height="68" /></span>
+	<div class="text">
+		<div class="ver">{version}</div>
+		<div class="name">{name}</div>
+		<div class="title"><span>{part}</span> {title}</div>
+		{
+			commits.length > 0 && (
+				<div class="chips">
+					{commits.map((c) => (
+						<code>{c}</code>
+					))}
+				</div>
+			)
+		}
+	</div>
+	<img class="robot" src="/img/android.png" alt="Robot Android" width="110" height="106" />
+</div>
+<p class="note">{note}</p>
+
+<style>
+	.part {
+		display: flex;
+		align-items: center;
+		gap: 1.5rem;
+		padding: 1.5rem;
+		border-radius: 14px;
+		background: var(--sl-color-gray-6);
+		border: 1px solid var(--sl-color-gray-5);
+		border-left: 4px solid var(--c);
+	}
+	.dessert {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 96px;
+		height: 96px;
+		color: var(--c);
+		border: 3px solid var(--c);
+		border-radius: 50%;
+		background: var(--sl-color-black);
+	}
+	.text {
+		flex: 1;
+	}
+	.ver {
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.18em;
+		color: var(--c);
+	}
+	.name {
+		font-size: 2.2rem;
+		font-weight: 800;
+		line-height: 1.1;
+		color: var(--sl-color-white);
+	}
+	.title {
+		margin-top: 0.25rem;
+		font-size: 1.1rem;
+		color: var(--sl-color-gray-2);
+	}
+	.title span {
+		color: var(--c);
+		font-weight: 700;
+	}
+	.chips {
+		display: flex;
+		gap: 0.4rem;
+		margin-top: 0.6rem;
+	}
+	.chips code {
+		padding: 0.1rem 0.5rem;
+		border: 1px solid var(--c);
+		border-radius: 999px;
+		background: none;
+		color: var(--c);
+		font-size: 0.75rem;
+	}
+	.robot {
+		flex: none;
+	}
+	.note {
+		color: var(--sl-color-gray-3);
+		font-style: italic;
+	}
+	@media (max-width: 40rem) {
+		.robot {
+			display: none;
+		}
+	}
+</style>

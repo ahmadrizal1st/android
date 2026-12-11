@@ -1,0 +1,297 @@
+---
+// Pratinjau ala Running Devices di Android Studio. Layar dibangun dari HTML
+// supaya tiap commit bisa menampilkan state yang berbeda.
+interface Props {
+	screen: 'hello' | 'header' | 'main' | 'form' | 'browser' | 'custom';
+	// gaya setelah c5 (lebar 320dp, avatar hijau)
+	lint?: boolean;
+	value?: string;
+	error?: string;
+	toast?: string;
+	sender?: string;
+	caption?: string;
+}
+const { screen, lint = false, value, error, toast, sender = '%s', caption } = Astro.props;
+---
+
+<figure class="phone-wrap not-content">
+	<div class="device">
+		<div class="screen">
+			<div class="status">
+				<span>9:41</span><span class="cam"></span><span class="sys">▾ ▴ ▮</span>
+			</div>
+			<div class:list={['app', { custom: screen === 'custom' }]}>
+				<slot />
+				{screen === 'hello' && <p class="center">Hello World!</p>}
+
+				{
+					(screen === 'header' || screen === 'main') && (
+						<div class="header">
+							<span class:list={['avatar', { green: lint }]}>
+								<img src="/img/android.png" alt="" />
+							</span>
+							<div>
+								<b>Hello, Users!</b>
+								<small>Status: Active</small>
+							</div>
+						</div>
+					)
+				}
+
+				{
+					screen === 'main' && (
+						<>
+							<div class:list={['input', { narrow: lint, err: error }]}>
+								{value ? <span class="val">{value}</span> : <span class="hint">Input Name</span>}
+								{error && <span class="err-ico">!</span>}
+							</div>
+							{error && <span class="err-pop">{error}</span>}
+							<span class:list={['btn', { narrow: lint }]}>Show Toast</span>
+							<span class:list={['btn', { narrow: lint }]}>Open Form (Explicit Intent)</span>
+							<span class:list={['btn', { narrow: lint }]}>Open Website (Implicit Intent)</span>
+						</>
+					)
+				}
+
+				{
+					screen === 'form' && (
+						<>
+							<b class="welcome">Hello, {sender}! Write your message:</b>
+							<div class="input narrow">
+								{value ? <span class="val">{value}</span> : <span class="hint">Write message or notes</span>}
+							</div>
+							<span class="btn narrow">Save</span>
+						</>
+					)
+				}
+
+				{
+					screen === 'browser' && (
+						<>
+							<div class="url">akprind.ac.id</div>
+							<div class="web-hero">
+								<b>Website Kampus</b>
+								<small>(dibuka di browser)</small>
+							</div>
+						</>
+					)
+				}
+			</div>
+			{toast && <div class="toast">{toast}</div>}
+			<div class="nav"></div>
+		</div>
+	</div>
+	{caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+	.phone-wrap {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.device {
+		width: 270px;
+		padding: 8px;
+		border-radius: 30px;
+		background: #0d0d0f;
+		box-shadow:
+			0 0 0 2px #3c3f43,
+			0 12px 30px rgb(0 0 0 / 0.45);
+	}
+	.screen {
+		position: relative;
+		height: 540px;
+		overflow: hidden;
+		border-radius: 22px;
+		background: #fff;
+		color: #1c1b1f;
+		font: 13px/1.4 Roboto, Arial, sans-serif;
+		display: flex;
+		flex-direction: column;
+	}
+	.status {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: 6px 14px 4px;
+		font-size: 10px;
+		font-weight: 600;
+	}
+	.cam {
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		background: #0d0d0f;
+	}
+	.sys {
+		letter-spacing: 1px;
+		font-size: 8px;
+	}
+	.app {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 6px;
+		padding: 10px;
+	}
+	.center {
+		margin: auto;
+	}
+	.header {
+		align-self: stretch;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 7px;
+		background: #f0f0f0;
+	}
+	.header b,
+	.header small {
+		display: block;
+	}
+	.header b {
+		font-size: 12px;
+	}
+	.header small {
+		color: #666;
+	}
+	.avatar {
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		background: #fff;
+		display: grid;
+		place-items: center;
+		overflow: hidden;
+	}
+	.avatar.green {
+		background: #3ddc84;
+	}
+	.avatar img {
+		width: 24px;
+	}
+	.avatar.green img {
+		filter: brightness(0) invert(1);
+	}
+	.app :global(.input) {
+		position: relative;
+		align-self: stretch;
+		margin-top: 10px;
+		padding: 6px 2px;
+		border-bottom: 1.5px solid #6750a4;
+	}
+	.input.narrow,
+	.btn.narrow {
+		align-self: center;
+		width: 88%;
+	}
+	.app :global(.input.err) {
+		border-color: #b3261e;
+	}
+	.app :global(.hint) {
+		color: #79747e;
+	}
+	.err-ico {
+		position: absolute;
+		right: 2px;
+		top: 4px;
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		background: #b3261e;
+		color: #fff;
+		font-size: 10px;
+		font-weight: 700;
+		text-align: center;
+	}
+	.err-pop {
+		align-self: flex-end;
+		margin-top: -2px;
+		padding: 3px 6px;
+		border-radius: 4px;
+		background: #b3261e;
+		color: #fff;
+		font-size: 9.5px;
+	}
+	.app :global(.btn) {
+		align-self: stretch;
+		padding: 7px 4px;
+		border-radius: 999px;
+		background: #6750a4;
+		color: #fff;
+		text-align: center;
+		font-weight: 500;
+	}
+	.welcome {
+		align-self: stretch;
+		margin-top: 10px;
+		font-size: 13px;
+	}
+	.url {
+		align-self: stretch;
+		padding: 5px 10px;
+		border-radius: 999px;
+		background: #eef0f3;
+		color: #444;
+	}
+	.web-hero {
+		align-self: stretch;
+		margin-top: 6px;
+		padding: 40px 10px;
+		border-radius: 6px;
+		background: #1a4a8a;
+		color: #fff;
+		text-align: center;
+	}
+	.web-hero b,
+	.web-hero small {
+		display: block;
+	}
+	.toast {
+		position: absolute;
+		left: 50%;
+		bottom: 34px;
+		transform: translateX(-50%);
+		width: max-content;
+		max-width: 85%;
+		padding: 6px 12px;
+		border-radius: 999px;
+		background: #323232;
+		color: #fff;
+		font-size: 10px;
+		text-align: center;
+	}
+	.nav {
+		height: 4px;
+		width: 70px;
+		margin: 8px auto;
+		border-radius: 4px;
+		background: #1c1b1f;
+	}
+	figcaption {
+		font-family: var(--__sl-font-mono);
+		font-size: 0.75rem;
+		color: var(--sl-color-gray-3);
+		text-align: center;
+	}
+	.app.custom { align-items: stretch; }
+	/* layar custom (modul 2-5): isi lewat slot */
+	.app :global(.bar) { margin: -10px -10px 2px; padding: 0.55rem 0.7rem; background: #3ddc84; color: #0b3d22; font-weight: 700; font-size: 0.8rem; }
+	.app :global(.card) { display: block; background: #fff; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.18); padding: 0.45rem 0.55rem; font-size: 0.66rem; line-height: 1.35; color: #333; }
+	.app :global(.card b) { display: block; color: #111; font-size: 0.72rem; }
+	.app :global(.card .pic) { display: block; height: 46px; margin: -0.45rem -0.55rem 0.35rem; border-radius: 10px 10px 0 0; background: linear-gradient(135deg,#ffb74d,#e57373); }
+	.app :global(.grid) { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35rem; }
+	.app :global(.txt) { font-size: 0.72rem; color: #222; margin: 0; }
+	.app :global(.muted) { color: #888; }
+	.app :global(.red) { color: #c62828; font-weight: 600; }
+	.app :global(.chips) { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+	.app :global(.chip) { font-size: 0.6rem; padding: 0.1rem 0.4rem; border: 1px solid #aaa; border-radius: 6px; color: #333; }
+	.app :global(.chip.on) { background: #c8f5dc; border-color: #3ddc84; }
+	.app :global(.fab) { position: absolute; right: 0.8rem; bottom: 3.2rem; width: 34px; height: 34px; border-radius: 10px; background: #3ddc84; color: #0b3d22; display: grid; place-items: center; font-weight: 700; }
+	.app :global(.tabs) { position: absolute; left: 0; right: 0; bottom: 1.2rem; display: flex; justify-content: space-around; background: #f1f1f1; padding: 0.35rem 0; font-size: 0.58rem; color: #555; }
+	.app :global(.tabs .on) { color: #0b3d22; font-weight: 700; }
+</style>

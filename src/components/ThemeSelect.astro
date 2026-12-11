@@ -1,0 +1,118 @@
+---
+// Satu tombol ikon; diklik membuka pilihan ke kiri, setelah dipilih tertutup lagi.
+// Memakai key localStorage yang sama dengan Starlight ('starlight-theme').
+import Icon from './Icon.astro';
+
+const modes = [
+	{ id: 'auto', icon: 'Monitor', label: 'Otomatis' },
+	{ id: 'dark', icon: 'Moon', label: 'Gelap' },
+	{ id: 'light', icon: 'Sun1', label: 'Terang' },
+] as const;
+---
+
+<starlight-theme-picker>
+	<div class="options" hidden>
+		{
+			modes.map((m) => (
+				<button type="button" data-set={m.id} aria-label={m.label} title={m.label}>
+					<Icon name={m.icon} size={18} />
+				</button>
+			))
+		}
+	</div>
+	<button type="button" class="current" aria-label="Pilih tema" aria-expanded="false" title="Pilih tema">
+		{modes.map((m) => <Icon name={m.icon} size={18} class={`t-${m.id}`} />)}
+	</button>
+</starlight-theme-picker>
+
+<script>
+	type Theme = 'auto' | 'dark' | 'light';
+	const key = 'starlight-theme';
+	const load = (): Theme => {
+		const t = localStorage.getItem(key);
+		return t === 'dark' || t === 'light' ? t : 'auto';
+	};
+	const system = () => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+	function apply(t: Theme) {
+		document.documentElement.dataset.theme = t === 'auto' ? system() : t;
+		localStorage.setItem(key, t === 'auto' ? '' : t);
+		document.querySelectorAll<HTMLElement>('starlight-theme-picker').forEach((p) => {
+			p.dataset.mode = t;
+			p.querySelectorAll<HTMLElement>('[data-set]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.set === t)));
+		});
+	}
+	matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => load() === 'auto' && apply('auto'));
+
+	class ThemePicker extends HTMLElement {
+		connectedCallback() {
+			const options = this.querySelector<HTMLElement>('.options')!;
+			const current = this.querySelector<HTMLButtonElement>('.current')!;
+			const open = (on: boolean) => {
+				options.hidden = !on;
+				current.setAttribute('aria-expanded', String(on));
+			};
+			apply(load());
+			current.addEventListener('click', () => open(options.hidden));
+			options.addEventListener('click', (e) => {
+				const b = (e.target as Element).closest<HTMLElement>('[data-set]');
+				if (!b) return;
+				apply(b.dataset.set as Theme);
+				open(false);
+				current.focus();
+			});
+			document.addEventListener('click', (e) => !this.contains(e.target as Node) && open(false));
+			this.addEventListener('keydown', (e) => {
+				if (e.key !== 'Escape' || options.hidden) return;
+				open(false);
+				current.focus();
+			});
+		}
+	}
+	customElements.define('starlight-theme-picker', ThemePicker);
+</script>
+
+<style>
+	starlight-theme-picker {
+		position: relative;
+		display: block;
+	}
+	.options {
+		position: absolute;
+		top: 0;
+		right: calc(100% + 0.35rem);
+		display: flex;
+		gap: 0.35rem;
+	}
+	.options[hidden] {
+		display: none;
+	}
+	button {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 1px solid var(--sl-color-gray-5);
+		background: var(--sl-color-bg-nav);
+		color: var(--sl-color-gray-2);
+		cursor: pointer;
+	}
+	button:hover {
+		color: var(--sl-color-accent);
+		border-color: var(--sl-color-accent);
+	}
+	.options button[aria-pressed='true'] {
+		border-color: var(--sl-color-text-accent);
+		background: var(--sl-color-text-accent);
+		color: var(--sl-color-text-invert);
+	}
+	.current :global(svg) {
+		grid-area: 1 / 1;
+		display: none;
+	}
+	starlight-theme-picker:not([data-mode]) .current :global(.t-auto),
+	starlight-theme-picker[data-mode='auto'] .current :global(.t-auto),
+	starlight-theme-picker[data-mode='dark'] .current :global(.t-dark),
+	starlight-theme-picker[data-mode='light'] .current :global(.t-light) {
+		display: block;
+	}
+</style>

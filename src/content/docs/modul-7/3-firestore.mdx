@@ -1,0 +1,210 @@
+---
+title: 3 Firestore
+description: "Favorit tersinkron per akun dan aturan keamanan."
+sidebar:
+  order: 3
+  badge: c4–c5
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Commit from '../../../components/Commit.astro';
+import Flow from '../../../components/Flow.astro';
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="lollipop" name="Lollipop" version="ANDROID 5.0 · API 21" part="Bagian 3" title="Firestore" color="#BA68C8" commits={["c4", "c5"]} note={"Lollipop bertangkai satu: tiap akun punya cabang data sendiri."} />
+
+<Goals learn={["Struktur collection dan document", "Mengamati perubahan secara realtime", "Menulis Security Rules"]} need={[["2 Authentication", "/modul-7/2-authentication/"]]} />
+
+<Kind kind="teori" />
+
+## Collection, document, dan snapshot listener
+
+<Block kind="definisi">
+
+Firestore menyimpan **document** di dalam **collection**. **Snapshot listener** mengirim data terbaru setiap kali ada perubahan, dari perangkat mana pun.
+
+</Block>
+
+<Flow title={"Letak data favorit"} dir="row" steps={[{"t": "users", "s": "collection", "c": "#64B5F6"}, {"t": "{uid}", "s": "document", "c": "#FFB74D"}, {"t": "favorites", "s": "collection", "c": "#64B5F6"}, {"t": "B002", "s": "document = satu favorit", "c": "#3DDC84"}]} />
+
+<Kind kind="diff" at="c4 / c5" />
+
+## c4 Favorit di Firestore & aturan keamanan
+
+<Commit hash="c4" msg="feat: FirestoreFavoriteStore" add={26}>
+
+```kotlin title="java/…/data/FavoriteStore.kt" ins={1-31}
+package com.namaanda.perpustakaanmini.data
+
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+
+interface FavoriteStore {
+    val ids: Flow<Set<String>>
+    fun set(bookId: String, favorite: Boolean)
+}
+
+/** users/{uid}/favorites/{bookId} */
+class FirestoreFavoriteStore(uid: String) : FavoriteStore {
+    private val collection = Firebase.firestore.collection("users").document(uid).collection("favorites")
+
+    override val ids: Flow<Set<String>> = callbackFlow {
+        val listener = collection.addSnapshotListener { snapshot, _ ->
+            // error (misalnya setelah logout) membuat snapshot null: abaikan
+            snapshot?.let { trySend(it.documents.map { d -> d.id }.toSet()) }
+        }
+        awaitClose { listener.remove() }
+    }
+
+    // tidak di-await: saat offline Firestore menyimpan dulu, mengirim belakangan
+    override fun set(bookId: String, favorite: Boolean) {
+        val doc = collection.document(bookId)
+        if (favorite) doc.set(mapOf("addedAt" to System.currentTimeMillis())) else doc.delete()
+    }
+}
+```
+
+</Commit>
+
+Pasang aturan ini di Console → Firestore → **Rules** → Publish:
+
+```txt title="firestore.rules"
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/favorites/{bookId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+<Block kind="mistake">Memakai *test mode* (`allow read, write: if true`) → siapa pun bisa membaca dan menghapus data semua pengguna.</Block>
+
+<Kind kind="diff" at="c5 / c5" />
+
+## c5 Sambungkan ke ViewModel
+
+Favorit sekarang datang dari Firestore, bukan kolom `isFavorite` di Room.
+
+<Commit hash="c5" msg="refactor: favorit dari FavoriteStore" add={12}>
+
+```kotlin title="java/…/viewmodel/LibraryViewModel.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.FavoriteStore
+import com.namaanda.perpustakaanmini.data.local.toBook
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+
+class LibraryViewModel(
+    private val repository: BookRepository,
+    private val favorites: FavoriteStore
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(LibraryUiState())
+    val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    init {
+        refresh()
+        viewModelScope.launch {
+            favorites.ids.collect { ids -> _uiState.update { it.copy(favoriteIds = ids) } }
+        }
+        viewModelScope.launch {
+            repository.books.collect { entities ->
+                _uiState.update { previous ->
+                    previous.copy(
+                        books = entities.map { it.toBook() },
+                        isLoading = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun refresh() = remote { repository.refresh() }
+    fun saveBook(book: Book) = remote { repository.save(book) }
+    fun deleteBook(id: String) = remote { repository.delete(id) }
+    fun toggleFavorite(id: String) = favorites.set(id, id !in _uiState.value.favoriteIds)
+
+    private fun remote(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+            val error = try {
+                block()
+                null
+            } catch (e: IOException) {
+                "Tidak bisa terhubung ke server."
+            } catch (e: HttpException) {
+                "Server menolak permintaan (${e.code()})."
+            }
+            _uiState.update { it.copy(isRefreshing = false, errorMessage = error) }
+        }
+    }
+}
+```
+
+</Commit>
+
+<Commit hash="c5" msg="refactor: factory menerima FavoriteStore" add={3}>
+
+```kotlin title="java/…/viewmodel/LibraryViewModelFactory.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.FavoriteStore
+
+class LibraryViewModelFactory(
+    private val repository: BookRepository,
+    private val favorites: FavoriteStore
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        require(modelClass.isAssignableFrom(LibraryViewModel::class.java))
+        return LibraryViewModel(repository, favorites) as T
+    }
+}
+```
+
+</Commit>
+
+Ubah juga `LibraryApp` (parameter `uid`, `onSignOut`) dan tambah tombol **Keluar** di `HomeScreen`. Isinya ada di [Kode Lengkap](/modul-7/6-kode-lengkap/#navigationlibraryappkt).
+
+<Kind kind="test" at="c5 / c5" />
+
+## Checkpoint
+
+<Steps>
+
+1. Daftar akun A, tandai 2 favorit → muncul di Console → Firestore.
+2. **Keluar**, daftar akun B → favorit kosong.
+3. Masuk lagi sebagai A → 2 favorit kembali.
+4. Mode pesawat, tandai favorit → tetap berubah; nyalakan internet → tersinkron.
+
+</Steps>
+
+<LinkCard title="Dokumentasi: Cloud Firestore" href="https://firebase.google.com/docs/firestore" />
+<LinkCard title="Dokumentasi: Security Rules" href="https://firebase.google.com/docs/firestore/security/get-started" />
+
+<Quiz items={[{"q": "Siapa yang boleh membaca users/{uid}/favorites dengan aturan di atas?", "o": ["Semua orang", "Semua yang login", "Hanya pemilik uid", "Hanya admin app"], "a": 2, "e": "request.auth.uid harus sama dengan uid di path."}, {"q": "Kenapa doc.set() tidak di-await?", "o": ["Lebih cantik", "Saat offline, await menunggu server sehingga UI tertahan", "Dilarang Kotlin", "Agar data hilang"], "a": 1, "e": "Perubahan lokal langsung terlihat lewat listener; pengiriman menyusul."}]} />

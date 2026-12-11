@@ -1,0 +1,151 @@
+---
+title: 4 Tampilan & Gambar
+description: "Loading, pesan error, dan sampul buku dengan Coil."
+sidebar:
+  order: 4
+  badge: c6
+---
+
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="cinnamon" name="Cinnamon Bun" version="ANDROID 17 · API 37" part="Bagian 4" title="Tampilan & gambar" color="#3DDC84" commits={["c6"]} note={"Lapisan gula terakhir: indikator loading, tombol coba lagi, dan sampul buku."} />
+
+<Goals learn={["Menampilkan loading dan error", "Memuat gambar dari URL"]} need={[["3 Offline-first", "/modul-6/3-offline-first/"]]} />
+
+<Kind kind="diff" at="c6 / c6" />
+
+## c6 Loading, coba lagi, sampul
+
+<Commit hash="c6" msg="feat: status jaringan dan sampul" add={18}>
+
+<Phone slot="preview" screen="custom" caption="server mati">
+	<p class="txt"><b>Katalog Buku</b></p>
+	<span class="btn">+ Tambah Buku</span>
+	<p class="txt red">Tidak bisa terhubung ke server.</p>
+	<span class="btn">Coba lagi</span>
+	<span class="card"><span class="pic"></span><b>Dasar Basis Data</b>Bima Nugraha | stok 3</span>
+</Phone>
+
+```kotlin title="java/…/ui/BookListScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.namaanda.perpustakaanmini.data.remote.Network
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Stateless: state masuk sebagai parameter, aksi keluar sebagai callback. */
+@Composable
+fun BookListScreen(
+    books: List<Book>,
+    searchQuery: String,
+    favoriteIds: Set<String>,
+    onQueryChange: (String) -> Unit,
+    onBookClick: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onAddBook: () -> Unit,
+    isRefreshing: Boolean,
+    errorMessage: String?,
+    onRetry: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Katalog Buku", style = MaterialTheme.typography.headlineSmall)
+        Button(onClick = onAddBook) { Text("+ Tambah Buku") }
+        if (isRefreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (errorMessage != null) {
+            Text(errorMessage, color = MaterialTheme.colorScheme.error)
+            Button(onClick = onRetry) { Text("Coba lagi") }
+        }
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onQueryChange,
+            label = { Text("Cari judul atau penulis") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("${books.size} buku ditemukan")
+        if (books.isEmpty()) {
+            Text("Belum ada buku atau hasil pencarian kosong.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(items = books, key = { it.id }) { book ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            AsyncImage(
+                                model = "${Network.BASE_URL}covers/${book.id}.jpg",
+                                contentDescription = "Sampul ${book.title}",
+                                modifier = Modifier.fillMaxWidth().height(120.dp),
+                                contentScale = ContentScale.Crop
+                            )
+                            Text(book.title, style = MaterialTheme.typography.titleMedium)
+                            Text("${book.author} | ${book.category} | stok: ${book.stock}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { onBookClick(book.id) }) { Text("Detail / Edit") }
+                                Button(onClick = { onToggleFavorite(book.id) }) {
+                                    Text(if (book.id in favoriteIds) "Hapus Favorit" else "Tambah Favorit")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+</Commit>
+
+Di `LibraryApp.kt`, ubah tiga hal (isi lengkap ada di [Kode Lengkap](/modul-6/7-kode-lengkap/#navigationlibraryappkt)):
+
+- `BookRepository(…bookDao(), Network.bookApi)`
+- `onSeedDemo = vm::refresh` (tombol Beranda boleh diberi label *Muat dari server*)
+- `BookListScreen` menerima `isRefreshing`, `errorMessage`, `onRetry = vm::refresh`
+
+<Kind kind="test" at="c6 / c6" />
+
+## Checkpoint
+
+<Steps>
+
+1. Jalankan server, buka aplikasi → 6 buku muncul.
+2. Tambah buku → cek `db.json` di komputer ikut berubah.
+3. Matikan server, buka ulang aplikasi → data lama tetap ada, muncul pesan error.
+4. Nyalakan server, tekan **Coba lagi** → pesan hilang.
+
+</Steps>
+
+## Tugas
+
+Cari buku di [Open Library](https://openlibrary.org/developers/api) (`https://openlibrary.org/search.json?q=kotlin`), tampilkan judul dan penulis di layar baru. Hanya perlu `GET`.
+
+<LinkCard title="Dokumentasi: Coil untuk Compose" href="https://coil-kt.github.io/coil/compose/" />
+
+<Quiz items={[{"q": "AsyncImage dipakai untuk…", "o": ["Memuat gambar dari URL tanpa memblok UI", "Membuat animasi", "Menyimpan ke Room", "Request POST"], "a": 0, "e": "Coil mengunduh, menyimpan cache, dan menampilkan gambar."}]} />

@@ -1,0 +1,258 @@
+---
+// Diagram alur sederhana: kotak + panah, tanpa library. Tiap langkah: { t: judul, s?: keterangan, c?: warna, a?: label panah ke langkah berikutnya }
+interface Step {
+	t: string;
+	s?: string;
+	c?: string;
+	a?: string;
+	// cabang: beberapa kemungkinan hasil, digambar bertumpuk dengan label kondisi (a)
+	b?: Step[];
+}
+interface Props {
+	title?: string;
+	steps: Step[];
+	dir?: 'row' | 'col';
+	loop?: string;
+	caption?: string;
+	animate?: boolean;
+}
+const { title, steps, dir = 'row', loop, caption, animate = false } = Astro.props;
+---
+
+<figure class:list={['flow not-content', dir, { anim: animate }]}>
+	{
+		(title || animate) && (
+			<figcaption class="ft">
+				<span>{title}</span>
+				{animate && (
+					<button type="button" class="play" aria-label="Putar alur">
+						▶ Putar
+					</button>
+				)}
+			</figcaption>
+		)
+	}
+	<div class="track">
+		{
+			steps.map((st, i) => (
+				<>
+					{st.b ? (
+						<div class="node branch" style={st.c ? `--c:${st.c}` : ''}>
+							<b>{st.t}</b>
+							{st.s && <small>{st.s}</small>}
+							<div class="opts">
+								{st.b.map((o) => (
+									<div class="opt" style={o.c ? `--c:${o.c}` : ''}>
+										{o.a && <em>{o.a}</em>}
+										<b>{o.t}</b>
+										{o.s && <small>{o.s}</small>}
+									</div>
+								))}
+							</div>
+						</div>
+					) : (
+						<div class="node" style={st.c ? `--c:${st.c}` : ''}>
+							<b>{st.t}</b>
+							{st.s && <small>{st.s}</small>}
+						</div>
+					)}
+					{i < steps.length - 1 && (
+						<div class="arrow">
+							{st.a && <span>{st.a}</span>}
+						</div>
+					)}
+				</>
+			))
+		}
+	</div>
+	{loop && <div class="loop">↺ {loop}</div>}
+	{caption && <p class="cap">{caption}</p>}
+</figure>
+
+<script>
+	// sorot kotak satu per satu, seperti data yang berjalan di alur
+	for (const fig of document.querySelectorAll<HTMLElement>('.flow.anim')) {
+		const btn = fig.querySelector<HTMLButtonElement>('.play')!;
+		const nodes = [...fig.querySelectorAll<HTMLElement>('.track > .node')];
+		let timer: number | undefined;
+		btn.addEventListener('click', () => {
+			clearInterval(timer);
+			let i = 0;
+			fig.classList.add('playing');
+			nodes.forEach((n) => n.classList.remove('on', 'done'));
+			const step = () => {
+				nodes.forEach((n, j) => {
+					n.classList.toggle('on', j === i);
+					n.classList.toggle('done', j < i);
+				});
+				if (i++ >= nodes.length) {
+					clearInterval(timer);
+					fig.classList.remove('playing');
+					nodes.forEach((n) => n.classList.remove('on', 'done'));
+				}
+			};
+			step();
+			timer = window.setInterval(step, 900);
+		});
+	}
+</script>
+
+<style>
+	.flow {
+		margin: 1.5rem 0;
+		padding: 1rem;
+		border: 1px solid var(--sl-color-gray-5);
+		background: var(--sl-color-gray-6);
+	}
+	.ft {
+		font-size: 0.72rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-3);
+		margin-bottom: 0.75rem;
+	}
+	.ft {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+	.play {
+		font: inherit;
+		font-size: 0.7rem;
+		letter-spacing: 0.06em;
+		padding: 0.2rem 0.6rem;
+		border: 1px solid var(--android-green, #3ddc84);
+		background: transparent;
+		color: var(--android-green, #3ddc84);
+		cursor: pointer;
+	}
+	.play:hover {
+		background: var(--android-green, #3ddc84);
+		color: #0b3d22;
+	}
+	.playing .node {
+		opacity: 0.35;
+		transition: opacity 0.25s, background 0.25s;
+	}
+	.playing .node.done {
+		opacity: 0.7;
+	}
+	.playing .node.on {
+		opacity: 1;
+		background: color-mix(in srgb, var(--c) 22%, var(--sl-color-black));
+	}
+	.opts {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		margin-top: 0.5rem;
+	}
+	.opt {
+		--c: #3ddc84;
+		padding: 0.4rem 0.5rem;
+		border-left: 3px solid var(--c);
+		background: var(--sl-color-gray-6);
+	}
+	.opt em {
+		display: block;
+		font-style: normal;
+		font-size: 0.62rem;
+		color: #fdd835;
+		font-family: var(--__sl-font-mono);
+	}
+	.track {
+		display: flex;
+		align-items: stretch;
+		gap: 0;
+		overflow-x: auto;
+	}
+	.col .track {
+		flex-direction: column;
+		align-items: center;
+	}
+	.node {
+		--c: #3ddc84;
+		flex: 1 1 0;
+		min-width: 7.5rem;
+		padding: 0.6rem 0.7rem;
+		border: 1px solid var(--c);
+		border-top-width: 3px;
+		background: var(--sl-color-black);
+	}
+	.col .node {
+		width: min(100%, 26rem);
+		flex: none;
+	}
+	.node b {
+		display: block;
+		font-size: 0.85rem;
+		color: var(--sl-color-white);
+	}
+	.node small {
+		display: block;
+		margin-top: 0.2rem;
+		font-size: 0.72rem;
+		line-height: 1.35;
+		color: var(--sl-color-gray-3);
+	}
+	.arrow {
+		flex: 0 0 auto;
+		min-width: 2.2rem;
+		padding: 0 0.35rem;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+	}
+	.arrow::after {
+		content: '→';
+		color: var(--sl-color-gray-3);
+		font-size: 1.1rem;
+		line-height: 1;
+	}
+	.arrow span {
+		max-width: 9rem;
+		text-align: center;
+		font-size: 0.62rem;
+		line-height: 1.2;
+		color: #fdd835;
+		font-family: var(--__sl-font-mono);
+	}
+	.col .arrow {
+		flex-direction: row;
+		gap: 0.6rem;
+		padding: 0.3rem 0;
+		min-height: 2rem;
+	}
+	.col .arrow::after {
+		content: '↓';
+		order: -1;
+	}
+	.loop {
+		margin-top: 0.6rem;
+		font-size: 0.75rem;
+		color: #fdd835;
+		font-family: var(--__sl-font-mono);
+	}
+	.cap {
+		margin: 0.6rem 0 0;
+		font-size: 0.8rem;
+		color: var(--sl-color-gray-3);
+	}
+	@media (max-width: 50rem) {
+		.row .track {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.row .arrow {
+			flex-direction: row;
+			gap: 0.6rem;
+			padding: 0.3rem 0;
+		}
+		.row .arrow::after {
+			content: '↓';
+			order: -1;
+		}
+	}
+</style>

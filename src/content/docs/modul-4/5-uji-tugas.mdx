@@ -1,0 +1,88 @@
+---
+title: 5 Uji Perilaku & Latihan
+description: KitKat (Android 4.4 · API 19). Uji H.1 dan latihan filter "Hanya tersedia".
+sidebar:
+  order: 5
+  badge: ta1
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="kitkat" name="KitKat" version="ANDROID 4.4 · API 19" part="Bagian 5" title="Uji perilaku & latihan modifikasi" color="#E57373" commits={['ta1']} note={'"Have a break": berhenti sejenak, uji perilaku aplikasi sebelum menambah fitur.'} />
+
+<Kind kind="test" />
+
+## Uji H.1 (1/2): query & favorit
+
+<Steps>
+
+1. Katalog: ketik `kotlin` → 1 buku ditemukan. Catat jumlah hasil.
+2. **Tambah Favorit** B002 → label jadi *Hapus Favorit*.
+3. Tab **Favorit** → B002 muncul.
+4. Detail → hapus → Favorit kosong lagi.
+5. Pindah ke tab Favorit lalu kembali ke Katalog → query `kotlin` masih ada (state di ViewModel, saveState/restoreState).
+
+</Steps>
+
+## Uji H.1 (2/2): rotasi vs force stop
+
+| Uji | Hasil | Kenapa |
+|---|---|---|
+| Putar emulator | Query & favorit **tetap** | ViewModel bertahan saat Activity dibuat ulang |
+| Force stop lalu buka lagi | Favorit **hilang** | ViewModel ada di memori proses; Room (Modul 5) menyimpan permanen |
+
+<Block kind="tip">Bukan bug: favorit hilang setelah force stop memang perilaku yang benar untuk Modul 4.</Block>
+
+<Kind kind="tugas" />
+
+## Latihan H.2: filter "Hanya tersedia"
+
+Branch `tugas/filter-tersedia`. Tombol/checkbox di katalog: aktif → buku stok 0 tidak tampil (5 buku); mati → daftar normal (6 buku).
+
+1. Properti `onlyAvailable: Boolean` di LibraryUiState
+2. Fungsi toggle di ViewModel: `_uiState.update { it.copy(...) }`
+3. `visibleBooks`: filter stok + pencarian bersamaan
+4. Checkbox/FilterChip lewat parameter BookListScreen
+5. Screenshot dua kondisi + jelaskan event → StateFlow → UI
+
+<Commit hash="fcf069c" msg="ta1: kerangka filter tersedia" add={10} rem={1}>
+
+```kotlin title="java/…/viewmodel/LibraryUiState.kt" ins={2,4}
+    val favoriteIds: Set<String> = emptySet(),
+    val onlyAvailable: Boolean = false
+// ⋯ di visibleBooks:
+    // TODO: gabungkan dengan filter stok bila onlyAvailable aktif
+```
+
+```kotlin title="java/…/viewmodel/LibraryViewModel.kt" ins={1-3}
+fun toggleOnlyAvailable() {
+    // TODO: _uiState.update { current -> current.copy(onlyAvailable = ...) }
+}
+```
+
+```kotlin title="java/…/ui/BookListScreen.kt" ins={1-2,4}
+    onlyAvailable: Boolean,
+    onToggleAvailable: () -> Unit,
+// ⋯
+// TODO: Checkbox / FilterChip "Hanya tersedia" (checked = onlyAvailable)
+```
+
+</Commit>
+
+<Block kind="mistake">Memfilter stok di BookListScreen. Taruh di `visibleBooks` agar semua layar konsisten (*single source of truth*).</Block>
+
+## Troubleshooting
+
+| Gejala | Cek |
+|---|---|
+| `viewModel` merah | `lifecycle-viewmodel-compose` + Sync |
+| `collectAsState…` merah | `lifecycle-runtime-compose` + import |
+| `findStartDestination` merah | `NavGraph.Companion.findStartDestination` |
+| Too many arguments | file Modul 3 belum diganti |
+| Tab bertumpuk | `launchSingleTop` + `popUpTo` |
+| Favorit hilang (force stop) | normal, Room di Modul 5 |

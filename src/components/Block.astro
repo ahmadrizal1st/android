@@ -1,0 +1,76 @@
+---
+// Kotak teori seperti di slide: DEFINISI, KALAU DI WEB…, SINTAKS KUNCI, COMMON MISTAKE.
+import Icon from './Icon.astro';
+
+const kinds = {
+	definisi: { label: 'Definisi', icon: 'LampOn' },
+	web: { label: 'Kalau di web…', icon: 'Global' },
+	sintaks: { label: 'Sintaks kunci', icon: 'Key' },
+	mistake: { label: 'Common mistake', icon: 'Warning2' },
+	tip: { label: 'Tips', icon: 'Keyboard' },
+} as const;
+
+interface Props {
+	kind: keyof typeof kinds;
+	title?: string;
+}
+const { kind, title } = Astro.props;
+const k = kinds[kind];
+---
+
+<section class:list={['block', kind]}>
+	<div class="label not-content"><Icon name={k.icon} size={16} />{title ?? k.label}</div>
+	<div class="body"><slot /></div>
+	{kind === 'mistake' && <img class="robot" src="/img/android.png" alt="" width="56" height="54" />}
+</section>
+
+<style>
+	.block {
+		position: relative;
+		margin-top: 1.25rem;
+		padding: 0.9rem 1.1rem;
+		border-radius: 10px;
+		background: var(--sl-color-gray-6);
+		border: 1px solid var(--sl-color-gray-5);
+	}
+	.label {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-3);
+	}
+	.body {
+		margin-top: 0.5rem;
+	}
+	.body > :global(:first-child) {
+		margin-top: 0;
+	}
+	.definisi .label :global(svg) {
+		color: #64b5f6;
+	}
+	.web .label :global(svg) {
+		color: #64b5f6;
+	}
+	.sintaks .label :global(svg) {
+		color: var(--sl-color-accent);
+	}
+	.mistake {
+		border-color: #e3b341;
+		padding-right: 5rem;
+	}
+	.mistake .label {
+		color: #e3b341;
+	}
+	.robot {
+		position: absolute;
+		right: 1rem;
+		bottom: 0.8rem;
+	}
+	.tip .label :global(svg) {
+		color: var(--sl-color-accent);
+	}
+</style>

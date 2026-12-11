@@ -1,0 +1,41 @@
+---
+title: 6 Jalankan & uji aplikasi
+description: Pie (Android 9 · API 28). Commit c11.
+sidebar:
+  order: 6
+  badge: c11
+---
+
+import Kbd from '../../../components/Kbd.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="pie" name="Pie" version="ANDROID 9 · API 28" part="Bagian 6" title="Jalankan & uji aplikasi" color="#64B5F6" commits={['c11']} note={'Pie: saatnya memotong dan mencicipi hasilnya. Jalankan di emulator atau HP dengan USB Debugging aktif.'} />
+
+Klik **Run** di toolbar Android Studio (<Kbd win="Shift+F10" mac="⌃+R" />) (emulator atau HP fisik dengan USB Debugging), lalu uji 5 skenario berikut.
+
+<Kind kind="test" at="c11 / c11" />
+
+<div class="phone-grid">
+	<Phone screen="main" lint toast="Toast button clicked successfully!" caption="1 · Show Toast" />
+	<Phone screen="main" lint error="Name is required!" caption="2 · Nama kosong → Open Form" />
+	<Phone screen="form" sender="John Doe" caption="3 · Isi John Doe → Open Form" />
+	<Phone screen="main" lint value="John Doe" toast="Message save: Test message" caption="4 · Isi pesan → Save" />
+	<Phone screen="browser" caption="5 · Open Website" />
+</div>
+
+<Steps>
+
+1. **Show Toast** → pop-up "Toast button clicked successfully!" muncul.
+2. **Nama kosong → Open Form** → error "Name is required!" di EditText + Toast validasi.
+3. **Isi "John Doe" → Open Form** → pindah ke FormActivity dengan sapaan "Hello, John Doe! Write your message:".
+4. **Isi pesan → Save** → Toast "Message save: …" lalu kembali ke menu utama.
+5. **Open Website** → browser membuka `akprind.ac.id`.
+
+</Steps>
+
+<LinkCard title="Dokumentasi: Run apps on a hardware device" href="https://developer.android.com/studio/run/device" />
+<LinkCard title="Dokumentasi: Run apps on the Android Emulator" href="https://developer.android.com/studio/run/emulator" />

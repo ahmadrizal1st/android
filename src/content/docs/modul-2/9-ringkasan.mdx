@@ -1,0 +1,28 @@
+---
+title: 9 Ringkasan
+description: Konsep RecyclerView dalam 12 commit.
+sidebar:
+  order: 9
+---
+
+## Konsep dalam 12 commit
+
+| Konsep | Commit | File | Baris kunci |
+|---|---|---|---|
+| Data statis | c1 | strings.xml | `<string-array name="menu_name">` |
+| RecyclerView | c2 | activity_main.xml | `<androidx.recyclerview.widget.RecyclerView>` |
+| Layout item | c3 | item_row_menu.xml | `android:layout_height="wrap_content"` |
+| Model | c5 | Menu.kt | `data class Menu(name, description, photo: Int)` |
+| Adapter & ViewHolder | c6–c7 | ListMenuAdapter.kt | `inflate(R.layout.item_row_menu, parent, false)` |
+| LayoutManager | c9 | MainActivity.kt | `LinearLayoutManager(this)` |
+| Klik item | c10 | ListMenuAdapter.kt | `holder.itemView.setOnClickListener { }` |
+| Halaman detail | t1–t3 | DetailMenuActivity.kt | `getIntExtra("EXTRA_PHOTO", 0)` |
+
+**Koreksi terhadap modul:** `data_photo` ganda dihapus · `dataPhoto.recycle()` ditambahkan · `adapterPosition` (deprecated) diganti `name`.
+
+## Setelah modul ini kamu bisa
+
+- Menjelaskan kenapa RecyclerView lebih hemat daripada ScrollView.
+- Membuat layout item, data class, Adapter, dan ViewHolder.
+- Memasang LinearLayoutManager atau GridLayoutManager.
+- Menangani klik item dan mengirim data ke Activity detail.

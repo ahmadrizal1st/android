@@ -1,0 +1,55 @@
+---
+title: 7 Struktur Project
+description: Susunan folder akhir Perpustakaan Mini (Room).
+sidebar:
+  order: 7
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+Tampilan panel **Project** (mode *Android*) setelah c15. File **tebal** dibuat atau diubah di modul ini.
+
+<FileTree>
+- app
+  - kotlin+java
+    - com.namaanda.perpustakaanmini
+      - [MainActivity.kt](/modul-5/8-kode-lengkap/#mainactivitykt)
+      - model
+        - [Book.kt](/modul-3/8-kode-lengkap/#modelbookkt) model UI (tetap)
+      - data
+        - [**BookRepository.kt**](/modul-5/8-kode-lengkap/#databookrepositorykt) memakai DAO
+        - ~~SampleBooks.kt~~ dihapus di c7
+        - local
+          - [**BookEntity.kt**](/modul-5/8-kode-lengkap/#datalocalbookentitykt) tabel books
+          - [**BookDao.kt**](/modul-5/8-kode-lengkap/#datalocalbookdaokt) operasi SQL
+          - [**LibraryDatabase.kt**](/modul-5/8-kode-lengkap/#datalocallibrarydatabasekt) singleton Room
+      - viewmodel
+        - [**LibraryUiState.kt**](/modul-5/8-kode-lengkap/#viewmodellibraryuistatekt) + isLoading
+        - [**LibraryViewModel.kt**](/modul-5/8-kode-lengkap/#viewmodellibraryviewmodelkt) mengamati Room
+        - [**LibraryViewModelFactory.kt**](/modul-5/8-kode-lengkap/#viewmodellibraryviewmodelfactorykt)
+      - ui
+        - [**HomeScreen.kt**](/modul-5/8-kode-lengkap/#uihomescreenkt)
+        - [**BookListScreen.kt**](/modul-5/8-kode-lengkap/#uibooklistscreenkt)
+        - [FavoritesScreen.kt](/modul-5/8-kode-lengkap/#uifavoritesscreenkt)
+        - [**BookDetailScreen.kt**](/modul-5/8-kode-lengkap/#uibookdetailscreenkt) ubah & hapus
+        - [**BookFormScreen.kt**](/modul-5/8-kode-lengkap/#uibookformscreenkt) tambah & ubah
+        - theme/
+      - navigation
+        - [**LibraryApp.kt**](/modul-5/8-kode-lengkap/#navigationlibraryappkt) + route form
+- Gradle Scripts
+  - [**build.gradle.kts (Project)**](/modul-5/8-kode-lengkap/#buildgradlekts-project) plugin KSP
+  - [**build.gradle.kts (Module :app)**](/modul-5/8-kode-lengkap/#buildgradlekts-module-app) Room + KSP
+  - [**gradle.properties**](/modul-5/8-kode-lengkap/#gradleproperties)
+</FileTree>
+
+## Di perangkat
+
+File database tersimpan di penyimpanan internal aplikasi:
+
+<FileTree>
+- /data/data/com.namaanda.perpustakaanmini
+  - databases
+    - **perpustakaan_mini.db**
+</FileTree>
+
+Lihat isinya lewat **View → Tool Windows → App Inspection → Database Inspector** saat aplikasi berjalan.

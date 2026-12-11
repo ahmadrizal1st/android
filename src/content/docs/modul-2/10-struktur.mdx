@@ -1,0 +1,40 @@
+---
+title: 10 Struktur Project
+description: Susunan folder akhir My Restaurant RecyclerView.
+sidebar:
+  order: 10
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+Tampilan panel **Project** (mode *Android*) setelah tugas t3. File **tebal** dibuat atau diubah di modul ini.
+
+<FileTree>
+- app
+  - manifests
+    - [**AndroidManifest.xml**](/modul-2/11-kode-lengkap/#androidmanifestxml) MainActivity + DetailMenuActivity
+  - kotlin+java
+    - com.namaanda.myrestaurantrecyclerview
+      - [**MainActivity.kt**](/modul-2/11-kode-lengkap/#mainactivitykt) isi data + LayoutManager
+      - [**Menu.kt**](/modul-2/11-kode-lengkap/#menukt) data class
+      - [**ListMenuAdapter.kt**](/modul-2/11-kode-lengkap/#listmenuadapterkt) Adapter + ViewHolder
+      - [**DetailMenuActivity.kt**](/modul-2/11-kode-lengkap/#detailmenuactivitykt) tugas
+  - res
+    - drawable
+      - **rendang.jpeg**
+      - **nasigoreng.jpeg**
+      - **sate.jpeg**
+      - **sotobanjar.jpeg**
+      - **gadogado.jpeg**
+      - **gudeg.jpeg**
+      - **rawon.jpeg**
+      - **ayambetutu.jpeg**
+    - layout
+      - [**activity_main.xml**](/modul-2/11-kode-lengkap/#activity_mainxml) RecyclerView rv_menu
+      - [**item_row_menu.xml**](/modul-2/11-kode-lengkap/#item_row_menuxml) CardView satu menu
+      - [**activity_detail.xml**](/modul-2/11-kode-lengkap/#activity_detailxml) tugas
+    - values
+      - [**strings.xml**](/modul-2/11-kode-lengkap/#stringsxml) string-array & integer-array
+- Gradle Scripts
+  - [**build.gradle.kts (Module :app)**](/modul-2/11-kode-lengkap/#buildgradlekts-module-app) plugin kotlin-parcelize
+</FileTree>

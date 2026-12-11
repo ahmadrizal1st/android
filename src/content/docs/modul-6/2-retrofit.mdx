@@ -1,0 +1,128 @@
+---
+title: 2 Retrofit
+description: "DTO, interface API, dan objek Network."
+sidebar:
+  order: 2
+  badge: c2–c3
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Commit from '../../../components/Commit.astro';
+import Flow from '../../../components/Flow.astro';
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+
+<Part dessert="baklava" name="Baklava" version="ANDROID 16 · API 36" part="Bagian 2" title="Retrofit" color="#FBC02D" commits={["c2", "c3"]} note={"Baklava berlapis-lapis seperti request yang melewati interface, converter, dan jaringan."} />
+
+<Goals learn={["Membuat DTO", "Mendeskripsikan endpoint dengan anotasi", "Membuat satu instance Retrofit"]} need={[["1 Server & Dependensi", "/modul-6/1-server/"]]} />
+
+<Kind kind="teori" />
+
+## Retrofit & DTO
+
+<Block kind="definisi">
+
+**Retrofit** mengubah interface Kotlin menjadi klien HTTP. **DTO** (Data Transfer Object) adalah bentuk data persis seperti JSON dari server, dipisah dari `BookEntity` dan `Book`.
+
+</Block>
+
+<Flow title={"Dari JSON ke layar"} dir="row" steps={[{"t": "JSON", "s": "dari server", "c": "#BA68C8", "a": "decode"}, {"t": "BookDto", "s": "@Serializable", "c": "#64B5F6", "a": "toEntity()"}, {"t": "BookEntity", "s": "Room", "c": "#FDD835", "a": "toBook()"}, {"t": "Book", "s": "UI", "c": "#3DDC84"}]} />
+
+<Kind kind="diff" at="c2 / c6" />
+
+## c2 DTO & BookApi
+
+Buat package `data.remote`.
+
+<Commit hash="c2" msg="feat: BookDto" add={12}>
+
+```kotlin title="java/…/data/remote/BookDto.kt" ins={1-15}
+package com.namaanda.perpustakaanmini.data.remote
+
+import com.namaanda.perpustakaanmini.data.local.BookEntity
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class BookDto(
+    val id: String,
+    val title: String,
+    val author: String,
+    val category: String,
+    val stock: Int
+)
+
+fun BookDto.toEntity() = BookEntity(id, title, author, category, stock)
+```
+
+</Commit>
+
+<Commit hash="c2" msg="feat: BookApi" add={17}>
+
+```kotlin title="java/…/data/remote/BookApi.kt" ins={1-22}
+package com.namaanda.perpustakaanmini.data.remote
+
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+interface BookApi {
+    @GET("books")
+    suspend fun getBooks(): List<BookDto>
+
+    @POST("books")
+    suspend fun create(@Body book: BookDto): BookDto
+
+    @PUT("books/{id}")
+    suspend fun update(@Path("id") id: String, @Body book: BookDto): BookDto
+
+    @DELETE("books/{id}")
+    suspend fun delete(@Path("id") id: String)
+}
+```
+
+</Commit>
+
+<Kind kind="diff" at="c3 / c6" />
+
+## c3 Network
+
+<Commit hash="c3" msg="feat: Network (Retrofit)" add={17}>
+
+```kotlin title="java/…/data/remote/Network.kt" ins={1-21}
+package com.namaanda.perpustakaanmini.data.remote
+
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+
+object Network {
+    // 10.0.2.2 = localhost komputer, dilihat dari emulator
+    const val BASE_URL = "http://10.0.2.2:3000/"
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    val bookApi: BookApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(BookApi::class.java)
+    }
+}
+```
+
+</Commit>
+
+<Block kind="mistake">`BASE_URL` tanpa garis miring di akhir → Retrofit melempar *baseUrl must end in /*.</Block>
+
+<LinkCard title="Dokumentasi: Retrofit" href="https://square.github.io/retrofit/" />
+<LinkCard title="Dokumentasi: Kotlin serialization" href="https://kotlinlang.org/docs/serialization.html" />
+
+<Quiz items={[{"q": "Fungsi Retrofit ditulis suspend agar…", "o": ["Lebih pendek", "Tidak memblok thread UI saat menunggu server", "Wajib Room", "Bisa dipanggil dari XML"], "a": 1, "e": "Request jaringan lama; suspend membuatnya dijeda tanpa membekukan layar."}, {"q": "ignoreUnknownKeys = true berguna saat…", "o": ["Server mengirim field tambahan", "Tidak ada internet", "ID kosong", "Gambar hilang"], "a": 0, "e": "Tanpa itu, field asing di JSON membuat decode gagal."}]} />

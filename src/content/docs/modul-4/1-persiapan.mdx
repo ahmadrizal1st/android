@@ -1,0 +1,114 @@
+---
+title: 1 Persiapan & Dependensi
+description: Froyo (Android 2.2 · API 8). Commit c0–c1.
+sidebar:
+  order: 1
+  badge: c0–c1
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="froyo" name="Froyo" version="ANDROID 2.2 · API 8" part="Bagian 1" title="Persiapan project & dependensi" color="#AED581" commits={['c0', 'c1']} note={'Frozen yogurt: "bekukan" dulu hasil Modul 3 lewat commit backup sebelum refactor.'} />
+
+<Goals learn={["Konsep MVVM dan aliran data satu arah", "Dependensi lifecycle untuk ViewModel"]} need={[["Modul 3: State", "/modul-3/2-state/"], ["Modul 3: Navigation", "/modul-3/4-navigation/"]]} />
+
+## c0 Salin project & commit backup
+
+<Steps>
+
+1. Salin folder `PerpustakaanMini` menjadi `PerpustakaanMini_Modul4`.
+2. Android Studio: **File → Open → Trust Project**. Periksa package `model`, `data`, `ui`, `navigation`.
+3. Commit backup lalu buat branch kerja:
+
+   ```bash
+   git add .
+   git commit -m "chore: backup hasil modul 3"
+   git switch -c feature/modul-4-mvvm
+   ```
+
+</Steps>
+
+<Block kind="mistake" title="Koreksi modul">Package di modul berbeda; tutorial ini melanjutkan `com.namaanda.perpustakaanmini` dari Modul 3. Sesuaikan dengan package milikmu.</Block>
+
+<Kind kind="teori" />
+
+## Apa itu MVVM?
+
+Tujuan MVVM adalah **memisahkan alasan berubah**. Tampilan berubah karena desain, logika berubah karena aturan bisnis, sumber data berubah karena teknologi (memori → Room → API). Dengan lapisan terpisah, setiap perubahan hanya menyentuh satu tempat. Modul 5 membuktikannya: mengganti data ke Room hampir tidak menyentuh layar sama sekali.
+
+<Flow title="Lapisan MVVM Perpustakaan Mini" dir="col" steps={[{"t": "View · ui/", "s": "HomeScreen · BookListScreen · Favorites · Detail", "c": "#64B5F6", "a": "event ↓   state ↑"}, {"t": "ViewModel · viewmodel/", "s": "LibraryViewModel + LibraryUiState", "c": "#3DDC84", "a": "getAllBooks() ↓   List<Book> ↑"}, {"t": "Model · data/, model/", "s": "BookRepository · Book · sampleBooks", "c": "#FDD835"}]} />
+
+
+<Block kind="definisi">
+
+MVVM memisahkan aplikasi menjadi **Model** (data), **View** (tampilan), dan **ViewModel** (pengelola state & event), dengan aliran data satu arah.
+
+</Block>
+
+<Block kind="web">
+Seperti React + Redux: komponen render props, store menyimpan state.
+
+```jsx
+const books = useSelector(s => s.visibleBooks)
+<BookList books={books} onQueryChange={q => dispatch(setQuery(q))} />
+```
+</Block>
+
+| Lapisan | Package | Isi | Peran |
+|---|---|---|---|
+| View | `ui/` | HomeScreen · BookListScreen · Detail · Favorites | hanya menerima state & mengirim event |
+| ViewModel | `viewmodel/` | LibraryViewModel · LibraryUiState | satu-satunya pengubah state |
+| Model / Data | `model/`, `data/` | Book · BookRepository · sampleBooks | nanti diganti Room (Modul 5) |
+
+<Block kind="mistake">Menaruh daftar buku & favorit di dalam Composable: layar lain tidak bisa memakai, dan sulit dipindah ke Room.</Block>
+
+## Alur data satu arah: state turun, event naik
+
+<Flow animate title="Satu putaran (unidirectional data flow)" dir="row" steps={[{"t": "UI", "s": "ketik \"Basis\"", "c": "#64B5F6", "a": "onQueryChange"}, {"t": "ViewModel", "s": "updateSearchQuery()", "c": "#3DDC84", "a": "update { copy }"}, {"t": "StateFlow", "s": "UiState baru", "c": "#BA68C8", "a": "collect…"}, {"t": "UI", "s": "daftar terfilter", "c": "#64B5F6"}]} loop="UI tidak pernah mengubah data sendiri" />
+
+
+<Steps>
+
+1. Ketik "Basis" → `onQueryChange("Basis")`
+2. `LibraryViewModel.updateSearchQuery("Basis")`
+3. `MutableStateFlow<LibraryUiState>` berubah
+4. `collectAsStateWithLifecycle()` menerima nilai baru
+5. BookListScreen menampilkan hasil filter
+
+</Steps>
+
+<Block kind="mistake">UI mengubah data langsung tanpa lewat ViewModel → beberapa layar menampilkan data berbeda.</Block>
+
+<Kind kind="diff" at="c1 / c15" />
+
+## c1 Dependensi lifecycle
+
+Buka **build.gradle.kts (Module :app)**, bukan root, di blok `dependencies { }`. `navigation-compose` sudah ada dari Modul 3, jangan ditambah dua kali.
+
+<Commit hash="cc4a4c2" msg="build: lifecycle viewmodel & runtime" add={2}>
+
+```kotlin title="app/build.gradle.kts" ins={3-4}
+dependencies {
+    implementation("androidx.navigation:navigation-compose:2.10.2")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
+    testImplementation(libs.junit)
+}
+```
+
+</Commit>
+
+- `lifecycle-viewmodel-compose` → fungsi `viewModel()` untuk mengambil ViewModel di Composable.
+- `lifecycle-runtime-compose` → `collectAsStateWithLifecycle()` untuk membaca StateFlow.
+
+<LinkCard title="Dokumentasi: Lifecycle release notes" href="https://developer.android.com/jetpack/androidx/releases/lifecycle" />
+
+<Quiz items={[{"q": "Dalam MVVM, siapa yang boleh mengubah state?", "o": ["Setiap Composable", "ViewModel", "Repository langsung dari UI", "MainActivity"], "a": 1, "e": "UI mengirim event; hanya ViewModel yang mengubah state."}, {"q": "Dependensi untuk collectAsStateWithLifecycle() adalah…", "o": ["lifecycle-viewmodel-compose", "lifecycle-runtime-compose", "navigation-compose", "room-ktx"], "a": 1, "e": "lifecycle-runtime-compose menyediakan collectAsStateWithLifecycle()."}]} />

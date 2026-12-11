@@ -1,0 +1,34 @@
+---
+title: 6 Struktur Project
+description: "File yang ditambah atau diubah di Modul 6."
+sidebar:
+  order: 6
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+
+File **tebal** dibuat atau diubah di modul ini. Klik namanya untuk melihat isi.
+
+<FileTree>
+- app/src
+  - debug
+    - [**AndroidManifest.xml**](/modul-6/7-kode-lengkap/#debugandroidmanifestxml) izinkan http
+  - main/java/com/namaanda/perpustakaanmini
+    - data
+      - [**BookRepository.kt**](/modul-6/7-kode-lengkap/#databookrepositorykt)
+      - local
+        - [**BookDao.kt**](/modul-6/7-kode-lengkap/#datalocalbookdaokt) replaceAll
+      - remote
+        - [**BookDto.kt**](/modul-6/7-kode-lengkap/#dataremotebookdtokt)
+        - [**BookApi.kt**](/modul-6/7-kode-lengkap/#dataremotebookapikt)
+        - [**Network.kt**](/modul-6/7-kode-lengkap/#dataremotenetworkkt)
+    - viewmodel
+      - [**LibraryUiState.kt**](/modul-6/7-kode-lengkap/#viewmodellibraryuistatekt)
+      - [**LibraryViewModel.kt**](/modul-6/7-kode-lengkap/#viewmodellibraryviewmodelkt)
+    - ui
+      - [**BookListScreen.kt**](/modul-6/7-kode-lengkap/#uibooklistscreenkt)
+    - navigation
+      - [**LibraryApp.kt**](/modul-6/7-kode-lengkap/#navigationlibraryappkt)
+- server
+  - [**db.json**](/modul-6/7-kode-lengkap/#serverdbjson) data server latihan
+</FileTree>

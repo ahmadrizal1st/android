@@ -1,0 +1,175 @@
+---
+title: 1 Activity & Lifecycle
+description: Donut (Android 1.6 · API 4). Commit c0.
+sidebar:
+  order: 1
+  badge: c0
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+import Commit from '../../../components/Commit.astro';
+
+<Part dessert="donut" name="Donut" version="ANDROID 1.6 · API 4" part="Bagian 1" title="Activity & Lifecycle" color="#FFB74D" commits={['c0']} note={'Donut berbentuk lingkaran, seperti siklus hidup (lifecycle) sebuah Activity yang terus berputar.'} />
+
+<Goals learn={["Peran Activity sebagai satu layar", "Urutan callback lifecycle", "Membuat project Empty Views Activity"]} need={[["Pembuka Modul 1", "/modul-1/"]]} />
+
+<Kind kind="teori" />
+
+## Apa itu Activity?
+
+Satu Activity biasanya mewakili satu layar penuh. Aplikasi Modul 1 punya dua: `MainActivity` (layar profil) dan `FormActivity` (layar pesan). Android tidak memanggil fungsi `main()` seperti program Kotlin biasa; sistem yang membuat objek Activity, lalu memanggil fungsi-fungsinya pada saat yang tepat. Karena itu Activity wajib didaftarkan di `AndroidManifest.xml`: tanpa pendaftaran, sistem tidak tahu Activity itu ada.
+
+<Flow title="Dari ikon ke layar" dir="row" steps={[{"t": "Tap ikon", "s": "launcher", "c": "#64B5F6", "a": "Intent MAIN"}, {"t": "Sistem Android", "s": "baca Manifest", "c": "#BA68C8", "a": "buat objek"}, {"t": "MainActivity", "s": "onCreate()", "c": "#3DDC84", "a": "setContentView"}, {"t": "Layar tampil", "s": "activity_main.xml", "c": "#FDD835"}]} />
+
+
+<Block kind="definisi">
+
+Komponen yang menampilkan **satu layar UI** dan menjadi tempat pengguna berinteraksi. Setiap aplikasi minimal punya satu Activity.
+
+</Block>
+
+<Block kind="web">
+1 Activity = 1 halaman. File `.xml` ≈ HTML, file `.kt` ≈ JavaScript, `AndroidManifest.xml` ≈ routing table.
+
+```txt
+// web
+/home         -> index.html + app.js
+// Android
+MainActivity  -> activity_main.xml + MainActivity.kt
+```
+</Block>
+
+<Block kind="sintaks">
+
+```xml
+<activity
+    android:name=".MainActivity" />
+```
+
+</Block>
+
+<Block kind="mistake">Activity tidak didaftarkan di `AndroidManifest.xml` → aplikasi crash dengan `ActivityNotFoundException`.</Block>
+
+<LinkCard title="Dokumentasi: Introduction to activities" href="https://developer.android.com/guide/components/activities/intro-activities" />
+
+<Kind kind="teori" />
+
+## Activity Lifecycle: kapan kode dijalankan?
+
+Lifecycle adalah urutan status yang dilalui Activity. Yang penting diingat: `onCreate()` hanya sekali per objek, cocok untuk `setContentView` dan memasang listener; `onResume()`/`onPause()` bisa berkali-kali setiap pengguna keluar-masuk layar. Saat layar diputar, Activity **dihancurkan lalu dibuat ulang**, sehingga `onCreate()` dipanggil lagi. Inilah alasan data di variabel biasa bisa hilang saat rotasi (diselesaikan di Modul 3–4).
+
+<Flow animate title="Urutan callback" dir="row" steps={[{"t": "onCreate", "s": "layout & listener", "c": "#3DDC84"}, {"t": "onStart", "s": "terlihat", "c": "#3DDC84"}, {"t": "onResume", "s": "bisa disentuh", "c": "#3DDC84", "a": "pindah layar"}, {"t": "onPause", "s": "tertutup sebagian", "c": "#FFB74D"}, {"t": "onStop", "s": "tidak terlihat", "c": "#FFB74D"}, {"t": "onDestroy", "s": "dibuang / rotasi", "c": "#E57373"}]} loop="kembali ke layar: onRestart \u2192 onStart \u2192 onResume" />
+
+
+<Block kind="definisi">
+
+Sistem memanggil 6 callback saat status Activity berubah: `onCreate`, `onStart`, `onResume`, `onPause`, `onStop`, `onDestroy`.
+
+</Block>
+
+| Skenario | Callback yang dipanggil |
+|---|---|
+| Buka aplikasi | `onCreate → onStart → onResume` |
+| Tekan Home | `onPause → onStop` |
+| Kembali ke app | `onRestart → onStart → onResume` |
+| Back / tutup | `onPause → onStop → onDestroy` |
+
+<Block kind="web">
+Mirip lifecycle hook di Vue/React atau event halaman.
+
+```js
+mounted()   { }   // ≈ onCreate
+unmounted() { }   // ≈ onDestroy
+// halaman disembunyikan ≈ onPause/onStop
+document.addEventListener("visibilitychange", f)
+```
+</Block>
+
+<Block kind="sintaks">
+
+```kotlin
+override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    setContentView(R.layout.activity_main)
+}
+```
+
+</Block>
+
+<Block kind="mistake">Menaruh proses berat di `onResume`. Callback ini dipanggil berulang setiap layar kembali tampil.</Block>
+
+<LinkCard title="Dokumentasi: The activity lifecycle" href="https://developer.android.com/guide/components/activities/activity-lifecycle" />
+
+<Kind kind="diff" at="c0 / c11" />
+
+## c0 · Project awal
+
+Konfigurasi New Project → **Empty Views Activity**: Name `ProfileFeedbackApp`, package `com.namaanda.profilefeedbackapp`, Kotlin, Minimum SDK API 24, Kotlin DSL.
+
+<Commit hash="9c15051" msg="init: Empty Views Activity" add={19}>
+
+<Phone slot="preview" screen="hello" caption="MainActivity · ConstraintLayout" />
+
+```xml title="res/layout/activity_main.xml · FILE BARU · L1–19" ins={1-19}
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".MainActivity">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Hello World!"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>
+```
+
+Layout bawaan memakai ConstraintLayout dengan satu TextView "Hello World!" di tengah layar.
+
+</Commit>
+
+<Commit hash="cf1f348" msg="init: MainActivity.kt bawaan" add={20}>
+
+```kotlin title="java/…/profilefeedbackapp/MainActivity.kt · FILE BARU · L1–20" ins={1-20}
+package com.namaanda.profilefeedbackapp
+
+import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
+class MainActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_main)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+    }
+}
+```
+
+`MainActivity` mewarisi `AppCompatActivity`, dan semua kode awal berada di `onCreate()`. `setContentView(R.layout.activity_main)` menghubungkan logika (.kt) dengan tampilan (.xml).
+
+</Commit>
+
+<Quiz items={[{"q": "Kapan onCreate() dipanggil?", "o": ["Setiap kali layar disentuh", "Sekali saat objek Activity dibuat (termasuk setelah rotasi)", "Hanya saat aplikasi pertama kali diinstal", "Setiap kali onResume() selesai"], "a": 1, "e": "onCreate() dipanggil sekali per objek Activity. Rotasi membuat objek baru, jadi onCreate() dipanggil lagi."}, {"q": "Activity yang tidak didaftarkan di AndroidManifest.xml akan…", "o": ["Tetap berjalan normal", "Crash saat dibuka karena sistem tidak mengenalnya", "Otomatis didaftarkan Gradle", "Hanya tampil di emulator"], "a": 1, "e": "Sistem membaca Manifest untuk mengetahui Activity yang ada. Tanpa pendaftaran muncul ActivityNotFoundException."}]} />

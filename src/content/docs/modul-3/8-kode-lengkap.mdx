@@ -1,0 +1,308 @@
+---
+title: 8 Kode Lengkap
+description: Isi akhir setiap file Modul 3, termasuk contoh solusi Tugas A & B.
+sidebar:
+  order: 8
+---
+
+Kode akhir setelah c15. Bagian Tugas A & B diberi komentar `// tugas` sebagai **contoh solusi**; coba kerjakan sendiri dulu.
+
+## build.gradle.kts (Module :app)
+
+```kotlin title="app/build.gradle.kts" ins={4}
+dependencies {
+    // ⋯ dependensi template tetap
+    implementation(libs.androidx.compose.material3)
+    implementation("androidx.navigation:navigation-compose:2.10.2")
+    testImplementation(libs.junit)
+    // ⋯
+}
+```
+
+## MainActivity.kt
+
+```kotlin title="java/…/MainActivity.kt"
+package com.namaanda.perpustakaanmini
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.MaterialTheme
+import com.namaanda.perpustakaanmini.navigation.LibraryNavGraph
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { MaterialTheme { LibraryNavGraph() } }
+    }
+}
+```
+
+## model/Book.kt
+
+```kotlin title="java/…/model/Book.kt"
+package com.namaanda.perpustakaanmini.model
+
+data class Book(
+    val id: String,
+    val title: String,
+    val author: String,
+    val category: String,
+    val stock: Int
+)
+```
+
+## data/SampleBooks.kt
+
+```kotlin title="java/…/data/SampleBooks.kt"
+package com.namaanda.perpustakaanmini.data
+
+import com.namaanda.perpustakaanmini.model.Book
+
+val sampleBooks = listOf(
+    Book("B001", "Pemrograman Kotlin", "Dewi Pratama", "Pemrograman", 5),
+    Book("B002", "Dasar Basis Data", "Bima Nugraha", "Basis Data", 3),
+    Book("B003", "Algoritma dan Struktur Data", "Alya Putri", "Algoritma", 4),
+    Book("B004", "Pengembangan Aplikasi Android", "Raka Wibowo", "Mobile", 2),
+    Book("B005", "Pengantar Jaringan Komputer", "Sinta Permata", "Jaringan", 0),
+    Book("B006", "Rekayasa Perangkat Lunak", "Fajar Aditya", "RPL", 7)
+)
+```
+
+## ui/ReviewComposeScreen.kt
+
+```kotlin title="java/…/ui/ReviewComposeScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun ReviewComposeScreen() {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.statusBarsPadding().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Perpustakaan Mini")
+        Row {
+            Text("Antarmuka: ")
+            Text("Jetpack Compose")
+        }
+        Button(onClick = {
+            Toast.makeText(context, "Tombol Compose diklik", Toast.LENGTH_SHORT).show()
+        }) { Text("Coba Tombol") }
+    }
+}
+```
+
+## ui/StateDemoScreen.kt
+
+```kotlin title="java/…/ui/StateDemoScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun StateDemoScreen() {
+    var keyword by rememberSaveable { mutableStateOf("") }
+    var borrower by rememberSaveable { mutableStateOf("") } // tugas A
+    Column(
+        modifier = Modifier.statusBarsPadding().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Demo State Pencarian Buku")
+        OutlinedTextField(
+            value = keyword,
+            onValueChange = { keyword = it },
+            label = { Text("Ketik judul buku") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        OutlinedTextField( // tugas A
+            value = borrower,
+            onValueChange = { borrower = it },
+            label = { Text("Nama peminjam") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("Halo $borrower, Anda mencari $keyword") // tugas A
+        Text("Kata kunci: $keyword")
+        Text("Jumlah karakter: ${keyword.length}")
+        Button(onClick = { keyword = "" }) {
+            Text("Kosongkan")
+        }
+        Button(onClick = { keyword = ""; borrower = "" }) { // tugas A
+            Text("Reset Semua")
+        }
+    }
+}
+```
+
+## ui/BookListScreen.kt
+
+```kotlin title="java/…/ui/BookListScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.namaanda.perpustakaanmini.model.Book
+
+@Composable
+fun BookListScreen(
+    books: List<Book>,
+    onBookClick: (String) -> Unit
+) {
+    var keyword by rememberSaveable { mutableStateOf("") }
+    var selectedCategory by rememberSaveable { mutableStateOf<String?>(null) } // tugas B
+    val categories = books.map { it.category }.distinct()
+    val filteredBooks = books.filter {
+        val cocokKata = it.title.contains(keyword, ignoreCase = true) ||
+            it.author.contains(keyword, ignoreCase = true)
+        val cocokKategori = selectedCategory == null || it.category == selectedCategory
+        cocokKata && cocokKategori
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+        Text("Katalog Perpustakaan")
+        OutlinedTextField(
+            value = keyword,
+            onValueChange = { keyword = it },
+            label = { Text("Cari judul atau penulis") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { // tugas B
+            item {
+                FilterChip(
+                    selected = selectedCategory == null,
+                    onClick = { selectedCategory = null },
+                    label = { Text("Semua") }
+                )
+            }
+            items(categories) { category ->
+                FilterChip(
+                    selected = selectedCategory == category,
+                    onClick = { selectedCategory = category },
+                    label = { Text(category) }
+                )
+            }
+        }
+        Text("${filteredBooks.size} buku ditemukan")
+        if (filteredBooks.isEmpty()) {
+            Column(Modifier.padding(vertical = 24.dp)) { // tugas B
+                Text("Buku tidak ditemukan", style = MaterialTheme.typography.titleMedium)
+                Text("Coba kata kunci lain atau pilih kategori Semua.")
+            }
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(items = filteredBooks, key = { it.id }) { book ->
+                    BookRow(book = book, onClick = { onBookClick(book.id) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BookRow(book: Book, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text(book.title)
+            Text(book.author)
+            Text("${book.category} | Stok: ${book.stock}")
+            if (book.stock == 0) { // tugas B
+                Text("Belum tersedia", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
+}
+```
+
+## ui/BookDetailScreen.kt
+
+```kotlin title="java/…/ui/BookDetailScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.namaanda.perpustakaanmini.model.Book
+
+@Composable
+fun BookDetailScreen(book: Book?, onBack: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TextButton(onClick = onBack) { Text("Kembali ke daftar") }
+        if (book == null) {
+            Text("Buku tidak ditemukan")
+        } else {
+            Text("Detail Buku", style = MaterialTheme.typography.headlineSmall)
+            Text("ID: ${book.id}")
+            Text("Judul: ${book.title}")
+            Text("Penulis: ${book.author}")
+            Text("Kategori: ${book.category}")
+            Text("Stok: ${book.stock}")
+        }
+    }
+}
+```
+
+## navigation/LibraryNavGraph.kt
+
+Sama persis dengan [c13](/modul-3/4-navigation/#c13-librarynavgraph).

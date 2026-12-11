@@ -1,0 +1,184 @@
+---
+title: 3 Layout List & Item
+description: Honeycomb (Android 3.0 · API 11). Commit c2–c4.
+sidebar:
+  order: 3
+  badge: c2–c4
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="honeycomb" name="Honeycomb" version="ANDROID 3.0 · API 11" part="Bagian 3" title="Layout list & item" color="#FFD54F" commits={['c2', 'c3', 'c4']} note={'Sarang lebah tersusun dari sel-sel identik, persis RecyclerView yang tersusun dari item identik.'} />
+
+<Goals learn={["Menambah RecyclerView ke layout", "Membuat layout kartu item", "Memakai atribut tools: untuk preview"]} need={[["2 Data Resource", "/modul-2/2-data/"]]} />
+
+<Kind kind="diff" at="c2 / c11" />
+
+## c2 Tambah RecyclerView
+
+TextView "Hello World!" bawaan template diganti RecyclerView yang memenuhi layar (`0dp` + 4 constraint).
+
+<Commit hash="d31cbfc" msg="feat: tambah RecyclerView" add={4} rem={5}>
+
+<SplitDiff
+	file="res/layout/activity_main.xml"
+	lang="xml"
+	del="1-8"
+	ins="1-7"
+	before={`
+<TextView
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:text="Hello World!"
+    app:layout_constraintBottom_toBottomOf="parent"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toTopOf="parent" />`}
+	after={`
+<androidx.recyclerview.widget.RecyclerView
+    android:id="@+id/rv_menu"
+    android:layout_width="0dp"
+    android:layout_height="0dp"
+    app:layout_constraintBottom_toBottomOf="parent"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toStartOf="parent"
+    app:layout_constraintTop_toTopOf="parent" />`}
+/>
+
+</Commit>
+
+<Kind kind="teori" />
+
+## Layout item = cetakan satu baris
+
+`item_row_menu.xml` tidak pernah dipasang dengan `setContentView`. Ia di-*inflate* berkali-kali oleh Adapter, sekali untuk setiap ViewHolder baru. Karena itu tinggi root harus `wrap_content`: satu kartu hanya setinggi isinya, bukan setinggi layar.
+
+<Flow title="Susunan kartu" dir="col" steps={[{"t": "CardView", "s": "sudut 12dp, elevasi 4dp", "c": "#3DDC84"}, {"t": "ConstraintLayout", "s": "padding 8dp", "c": "#64B5F6"}, {"t": "ImageView img_menu", "s": "0dp × 120dp, centerCrop", "c": "#FDD835"}, {"t": "TextView ×2", "s": "nama (bold, kapital) + deskripsi", "c": "#FDD835"}]} />
+
+
+<Block kind="definisi">
+
+Layout item menggambarkan **satu** kartu. RecyclerView memakai cetakan ini berulang kali untuk setiap data.
+
+</Block>
+
+<Block kind="web">
+Seperti `<template>` di HTML yang di-*clone* untuk setiap data.
+</Block>
+
+<Block kind="mistake">Tinggi root item = `match_parent` → satu kartu memenuhi seluruh layar. Untuk item list, tinggi harus `wrap_content`.</Block>
+
+<Kind kind="diff" at="c3 / c11" />
+
+## c3 Layout item_row_menu
+
+Klik kanan **res/layout** → New → Layout Resource File → `item_row_menu`, root `androidx.cardview.widget.CardView`.
+
+<Commit hash="4642842" msg="feat: layout item_row_menu" add={54}>
+
+<Phone slot="preview" screen="custom" caption="satu kartu (preview)">
+	<span class="card"><span class="pic"></span><b>NAMA MAKANAN</b>Deskripsi</span>
+</Phone>
+
+```xml title="res/layout/item_row_menu.xml" ins={1-54}
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card_view"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="8dp"
+    android:layout_marginBottom="12dp"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="4dp"
+    app:strokeColor="#DEDEDE"
+    app:strokeWidth="1dp">
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="8dp">
+
+        <ImageView
+            android:id="@+id/img_menu"
+            android:layout_width="0dp"
+            android:layout_height="120dp"
+            android:scaleType="centerCrop"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:ignore="ContentDescription"
+            tools:srcCompat="@tools:sample/avatars" />
+
+        <TextView
+            android:id="@+id/tv_item_name"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/food_name"
+            android:textAllCaps="true"
+            android:textStyle="bold"
+            app:layout_constraintStart_toStartOf="@+id/img_menu"
+            app:layout_constraintTop_toBottomOf="@+id/img_menu" />
+
+        <TextView
+            android:id="@+id/tv_item_description"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/description"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="@+id/tv_item_name"
+            app:layout_constraintTop_toBottomOf="@+id/tv_item_name" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.cardview.widget.CardView>
+```
+
+</Commit>
+
+<Block kind="tip">`app:strokeColor` hanya berlaku di **MaterialCardView**; di CardView biasa diabaikan. `tools:srcCompat` menampilkan gambar contoh hanya di editor.</Block>
+
+<Kind kind="diff" at="c4 / c11" />
+
+## c4 Preview dengan tools:listitem
+
+<Commit hash="3b9bb1b" msg="chore: preview tools:listitem" add={1}>
+
+<Phone slot="preview" screen="custom" caption="hanya di panel Design">
+	<span class="card"><span class="pic"></span><b>NAMA MAKANAN</b>Deskripsi</span>
+	<span class="card"><span class="pic"></span><b>NAMA MAKANAN</b>Deskripsi</span>
+	<span class="card"><span class="pic"></span><b>NAMA MAKANAN</b>Deskripsi</span>
+</Phone>
+
+```xml title="res/layout/activity_main.xml" ins={8}
+<androidx.recyclerview.widget.RecyclerView
+    android:id="@+id/rv_menu"
+    android:layout_width="0dp"
+    android:layout_height="0dp"
+    app:layout_constraintBottom_toBottomOf="parent"
+    app:layout_constraintEnd_toEndOf="parent"
+    app:layout_constraintStart_toStartOf="parent"
+    tools:listitem="@layout/item_row_menu"
+    app:layout_constraintTop_toTopOf="parent" />
+```
+
+</Commit>
+
+<Block kind="mistake">Mengira list sudah jalan karena preview penuh kartu. Padahal data & Adapter belum dihubungkan. Namespace `tools:` hanya dibaca editor, tidak ikut ke aplikasi.</Block>
+
+<LinkCard title="Dokumentasi: Create a card-based layout" href="https://developer.android.com/develop/ui/views/layout/cardview" />
+<LinkCard title="Dokumentasi: Tools attributes" href="https://developer.android.com/studio/write/tool-attributes" />
+
+<Quiz items={[{"q": "Tinggi root item_row_menu sebaiknya…", "o": ["match_parent", "wrap_content", "0dp", "500dp"], "a": 1, "e": "match_parent membuat satu kartu setinggi layar."}, {"q": "tools:listitem berpengaruh pada…", "o": ["Aplikasi saat dijalankan", "Preview di Android Studio saja", "Gradle", "Manifest"], "a": 1, "e": "Namespace tools: hanya dibaca editor."}]} />

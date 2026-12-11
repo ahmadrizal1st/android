@@ -1,0 +1,171 @@
+---
+title: 1 Unit Test
+description: "Menguji UiState dan ViewModel tanpa emulator."
+sidebar:
+  order: 1
+  badge: c0–c2
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Commit from '../../../components/Commit.astro';
+import Flow from '../../../components/Flow.astro';
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+
+<Part dessert="gingerbread" name="Gingerbread" version="ANDROID 2.3 · API 9" part="Bagian 1" title="Unit test" color="#BCAAA4" commits={["c0", "c1", "c2"]} note={"Cicipi tiap potongan adonan sebelum menyusun rumah kue."} />
+
+<Goals learn={["Menulis test JUnit", "Mengganti server dan database dengan Fake"]} need={[["Modul 7", "/modul-7/"]]} />
+
+<Kind kind="teori" />
+
+## Susun, jalankan, periksa
+
+<Block kind="definisi">
+
+**Unit test** menguji satu bagian kode di JVM komputer. **Fake** adalah implementasi sederhana pengganti server atau database. Karena `BookDao`, `BookApi`, dan `FavoriteStore` berupa interface, penggantinya mudah dibuat.
+
+</Block>
+
+<Flow animate title={"ViewModel saat diuji"} dir="row" steps={[{"t": "LibraryViewModelTest", "s": "memeriksa uiState", "c": "#FDD835", "a": "memanggil"}, {"t": "LibraryViewModel", "s": "kode asli", "c": "#3DDC84", "a": "memakai"}, {"t": "Fake", "s": "DAO · API · favorit", "c": "#BA68C8"}]} />
+
+<Kind kind="diff" at="c0 / c6" />
+
+## c0 Dependensi
+
+<Commit hash="c0" msg="build: coroutines-test" add={1}>
+
+```kotlin title="app/build.gradle.kts"
+dependencies {
+    // junit dan ui-test-junit4 sudah ada dari template
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+}
+```
+
+</Commit>
+
+<Kind kind="diff" at="c1 / c6" />
+
+## c1 Test UiState
+
+<Commit hash="c1" msg="test: LibraryUiState" add={21}>
+
+```kotlin title="app/src/test/java/…/LibraryUiStateTest.kt" ins={1-25}
+package com.namaanda.perpustakaanmini
+
+import com.namaanda.perpustakaanmini.model.Book
+import com.namaanda.perpustakaanmini.viewmodel.LibraryUiState
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class LibraryUiStateTest {
+    private val books = listOf(
+        Book("B001", "Pemrograman Kotlin", "Dewi Pratama", "Pemrograman", 5),
+        Book("B002", "Dasar Basis Data", "Bima Nugraha", "Basis Data", 3)
+    )
+
+    @Test
+    fun pencarian_tidak_peduli_huruf_besar() {
+        val state = LibraryUiState(books = books, searchQuery = "BASIS")
+        assertEquals(listOf("B002"), state.visibleBooks.map { it.id })
+    }
+
+    @Test
+    fun favorit_diambil_dari_id() {
+        val state = LibraryUiState(books = books, favoriteIds = setOf("B001"))
+        assertEquals(listOf("B001"), state.favoriteBooks.map { it.id })
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="diff" at="c2 / c6" />
+
+## c2 Test ViewModel
+
+<Commit hash="c2" msg="test: LibraryViewModel dengan Fake" add={60}>
+
+```kotlin title="app/src/test/java/…/LibraryViewModelTest.kt" ins={1-68}
+package com.namaanda.perpustakaanmini
+
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.FavoriteStore
+import com.namaanda.perpustakaanmini.data.local.BookDao
+import com.namaanda.perpustakaanmini.data.local.BookEntity
+import com.namaanda.perpustakaanmini.data.remote.BookApi
+import com.namaanda.perpustakaanmini.data.remote.BookDto
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+
+private class FakeDao : BookDao {
+    val rows = MutableStateFlow<List<BookEntity>>(emptyList())
+    override fun observeAll() = rows
+    override suspend fun findById(bookId: String) = rows.value.find { it.id == bookId }
+    override suspend fun countBooks() = rows.value.size
+    override suspend fun insert(book: BookEntity) { rows.value += book }
+    override suspend fun insertAll(books: List<BookEntity>) { rows.value += books }
+    override suspend fun update(book: BookEntity) { rows.value = rows.value.map { if (it.id == book.id) book else it } }
+    override suspend fun delete(book: BookEntity) { rows.value = rows.value.filter { it.id != book.id } }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+}
+
+private class OfflineApi : BookApi {
+    override suspend fun getBooks(): List<BookDto> = throw IOException()
+    override suspend fun create(book: BookDto): BookDto = throw IOException()
+    override suspend fun update(id: String, book: BookDto): BookDto = throw IOException()
+    override suspend fun delete(id: String) { throw IOException() }
+}
+
+private class FakeFavorites : FavoriteStore {
+    override val ids = MutableStateFlow(emptySet<String>())
+    override fun set(bookId: String, favorite: Boolean) {
+        ids.value = if (favorite) ids.value + bookId else ids.value - bookId
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LibraryViewModelTest {
+    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel() = LibraryViewModel(BookRepository(FakeDao(), OfflineApi()), FakeFavorites())
+
+    @Test
+    fun server_mati_menampilkan_pesan() {
+        assertEquals("Tidak bisa terhubung ke server.", viewModel().uiState.value.errorMessage)
+    }
+
+    @Test
+    fun toggle_dua_kali_kembali_kosong() {
+        val vm = viewModel()
+        vm.toggleFavorite("B001")
+        assertEquals(setOf("B001"), vm.uiState.value.favoriteIds)
+        vm.toggleFavorite("B001")
+        assertEquals(emptySet<String>(), vm.uiState.value.favoriteIds)
+    }
+}
+```
+
+</Commit>
+
+Jalankan: klik panah hijau di samping nama class, atau `./gradlew test`.
+
+<Block kind="mistake">Lupa `Dispatchers.setMain` → *Module with the Main dispatcher had failed to initialize*.</Block>
+
+<LinkCard title="Dokumentasi: Local unit tests" href="https://developer.android.com/training/testing/local-tests" />
+<LinkCard title="Dokumentasi: Testing coroutines" href="https://developer.android.com/kotlin/coroutines/test" />
+
+<Quiz items={[{"q": "Unit test dijalankan di…", "o": ["Emulator", "JVM komputer", "Play Store", "Server Firebase"], "a": 1, "e": "Karena itu cepat."}, {"q": "Gunanya Fake?", "o": ["Mempercantik UI", "Menggantikan server/database agar test bisa dikendalikan", "Mengecilkan APK", "Membuat ikon"], "a": 1, "e": "Test tidak boleh bergantung pada jaringan."}]} />

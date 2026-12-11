@@ -1,0 +1,243 @@
+---
+title: 1 Review XML ke Compose
+description: Quince Tart (Android 10 · API 29). Commit c0–c2.
+sidebar:
+  order: 1
+  badge: c0–c2
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="quince" name="Quince Tart" version="ANDROID 10 · API 29" part="Bagian 1" title="Review XML View → Compose" color="#DCE775" commits={['c0', 'c1', 'c2']} note={'Android 10 adalah versi pertama tanpa nama dessert publik, seperti Compose yang meninggalkan file layout XML.'} />
+
+<Goals learn={["Beda UI imperatif dan deklaratif", "Composable, Column, Row, Modifier", "Memindah Composable ke package ui"]} need={[["Modul 1: Toast", "/modul-1/4-toast-intent/"], ["Modul 2: RecyclerView", "/modul-2/1-konsep/"]]} />
+
+<Kind kind="teori" />
+
+## Apa itu Jetpack Compose?
+
+Di XML View, layar dibuat sekali lalu kode **memerintah** objek View untuk berubah (`tv.text = ...`). Di Compose, layar adalah **hasil fungsi** dari data: setiap data berubah, fungsi `@Composable` yang terkait dipanggil ulang dan Compose hanya memperbarui bagian yang berbeda. Kita tidak lagi menyimpan referensi ke View, karena View tidak bisa dipegang; yang kita pegang adalah datanya.
+
+<Flow title="XML View (imperatif)" dir="row" steps={[{"t": "activity_main.xml", "s": "deskripsi layout", "c": "#64B5F6", "a": "inflate"}, {"t": "Objek View", "s": "TextView, Button", "c": "#64B5F6", "a": "kode memerintah"}, {"t": "tv.text = \"Halo\"", "s": "ubah manual", "c": "#FFB74D"}]} />
+<Flow title="Compose (deklaratif)" dir="row" steps={[{"t": "Data / state", "s": "keyword = \"Halo\"", "c": "#FDD835", "a": "dibaca"}, {"t": "@Composable fun", "s": "Text(\"…$keyword\")", "c": "#3DDC84", "a": "menggambar"}, {"t": "UI di layar", "c": "#64B5F6"}]} loop="data berubah \u2192 fungsi dipanggil ulang (recomposition)" />
+
+
+<Block kind="definisi">
+
+Toolkit UI **deklaratif** Android: UI ditulis sebagai fungsi Kotlin `@Composable` yang menggambarkan tampilan berdasarkan data saat ini.
+
+</Block>
+
+<Block kind="web">
+Imperatif (ubah DOM manual) vs deklaratif (React).
+
+```js
+// imperatif ≈ XML View
+el.textContent = "Halo " + nama
+// deklaratif ≈ Compose
+return <p>Halo {nama}</p>
+```
+</Block>
+
+| Modul 1/2 · XML View | Modul 3 · Compose |
+|---|---|
+| `activity_main.xml` | Fungsi `@Composable` di file Kotlin |
+| `setContentView(R.layout.activity_main)` | `setContent { ... }` |
+| LinearLayout vertikal / horizontal | `Column` / `Row` |
+| TextView, Button, EditText | `Text`, `Button`, `OutlinedTextField` |
+| `setOnClickListener { }` | `Button(onClick = { ... })` |
+| Mengubah `textView.text` | Mengubah state → recomposition |
+| RecyclerView, Adapter, ViewHolder | `LazyColumn` + `items` (tanpa Adapter) |
+
+Tetap ada: Activity, Intent, lifecycle, Toast, Gradle.
+
+<Block kind="mistake">Memilih template **Empty Views Activity** (itu untuk XML). Untuk Compose pilih **Empty Activity**.</Block>
+
+<Kind kind="diff" at="c0 / c15" />
+
+## c0 Membuat project Compose
+
+<Steps>
+
+1. New Project → Phone and Tablet → **Empty Activity**.
+2. Name `PerpustakaanMini`, package `com.namaanda.perpustakaanmini`.
+3. Kotlin · Minimum SDK API 24 · Kotlin DSL.
+4. Finish, tunggu Gradle Sync, lalu Run.
+
+</Steps>
+
+<Commit hash="d5ec29b" msg="init: Empty Activity (Compose)" add={47}>
+
+<Phone slot="preview" screen="custom" caption="template Empty Activity"><p class="txt">Hello Android!</p></Phone>
+
+```kotlin title="java/…/MainActivity.kt" ins={3-47}
+package com.namaanda.perpustakaanmini
+
+// ⋯ 12 baris import (lengkapi dengan Alt+Enter)
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            PerpustakaanminiTheme {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    Greeting(
+                        name = "Android",
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Greeting(name: String, modifier: Modifier = Modifier) {
+    Text(
+        text = "Hello $name!",
+        modifier = modifier
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+fun GreetingPreview() {
+    PerpustakaanminiTheme {
+        Greeting("Android")
+    }
+}
+```
+
+</Commit>
+
+`MainActivity` mewarisi `ComponentActivity`; UI dipasang lewat `setContent { }`, bukan `setContentView`. `@Preview` menampilkan Composable di panel Design tanpa Run.
+
+<Kind kind="teori" />
+
+## Column, Row & Modifier
+
+Urutan Modifier **berpengaruh**. `Modifier.padding(16.dp).background(Color.Red)` memberi jarak dulu baru mewarnai sisa area, sedangkan kebalikannya mewarnai seluruh area termasuk jarak. Bacalah rantai Modifier dari kiri ke kanan seperti lapisan dari luar ke dalam.
+
+<Flow title="ReviewComposeScreen" dir="col" steps={[{"t": "Column", "s": "padding 16dp, jarak 12dp", "c": "#3DDC84"}, {"t": "Text", "s": "Perpustakaan Mini", "c": "#FDD835"}, {"t": "Row", "s": "Text + Text bersebelahan", "c": "#64B5F6"}, {"t": "Button", "s": "onClick → Toast", "c": "#FDD835"}]} />
+
+
+<Block kind="definisi">
+
+`Column` menyusun anak ke bawah, `Row` ke samping. `Modifier` mengatur ukuran, jarak, dan perilaku elemen dengan cara dirangkai.
+
+</Block>
+
+<Block kind="web">
+Persis flexbox; Modifier mirip properti style.
+
+```jsx
+<div style={{ display: "flex", flexDirection: "column", padding: 16, gap: 12 }}>
+```
+</Block>
+
+<Block kind="mistake">Menulis `@Composable` baru di **dalam** `onCreate`. Letakkan di luar class atau di file sendiri.</Block>
+
+<Kind kind="diff" at="c1 / c15" />
+
+## c1 ReviewComposeScreen
+
+Tombol + Toast seperti Modul 1, tapi tanpa id dan `findViewById`; context diambil dari `LocalContext.current`.
+
+<Commit hash="e9ce193" msg="feat: ReviewComposeScreen" add={24} rem={26}>
+
+<Phone slot="preview" screen="custom" toast="Tombol Compose diklik" caption="tekan Coba Tombol">
+	<p class="txt">Perpustakaan Mini</p>
+	<p class="txt">Antarmuka: Jetpack Compose</p>
+	<span class="btn" style="align-self:flex-start">Coba Tombol</span>
+</Phone>
+
+```kotlin title="java/…/MainActivity.kt" ins={3,7-24}
+        enableEdgeToEdge()
+        // sebelumnya: Scaffold { innerPadding -> Greeting(...) }, Greeting & GreetingPreview dihapus
+        setContent { MaterialTheme { ReviewComposeScreen() } }
+    }
+}
+
+@Composable
+fun ReviewComposeScreen() {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Perpustakaan Mini")
+        Row {
+            Text("Antarmuka: ")
+            Text("Jetpack Compose")
+        }
+        Button(onClick = {
+            Toast.makeText(context, "Tombol Compose diklik",
+                Toast.LENGTH_SHORT).show()
+        }) { Text("Coba Tombol") }
+    }
+}
+```
+
+</Commit>
+
+<Block kind="mistake" title="Koreksi modul">Karena `enableEdgeToEdge()` aktif dan Scaffold dihapus, judul bisa tertutup status bar. Tambahkan `.statusBarsPadding()` pada Modifier Column, atau pertahankan Scaffold + `innerPadding`.</Block>
+
+<Kind kind="diff" at="c2 / c15" />
+
+## c2 Pindah ke package ui
+
+<Steps>
+
+1. Klik kanan package `ui` → New → Kotlin Class/File → **File** `ReviewComposeScreen`.
+2. Potong fungsi dari MainActivity.kt (<kbd>Ctrl</kbd>+<kbd>X</kbd>), tempel di file baru, perbaiki import (<kbd>Alt</kbd>+<kbd>Enter</kbd>).
+3. Di MainActivity tambah import `…ui.ReviewComposeScreen`, lalu **Code → Optimize Imports**.
+
+</Steps>
+
+<Commit hash="3e4a163" msg="refactor: pindah ke package ui" add={33} rem={30}>
+
+```kotlin title="java/…/MainActivity.kt"
+package com.namaanda.perpustakaanmini
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.MaterialTheme
+import com.namaanda.perpustakaanmini.ui.ReviewComposeScreen
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { MaterialTheme { ReviewComposeScreen() } }
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="test" />
+
+## Checkpoint 1
+
+1. Run → judul + Row tampil. 2. Tekan **Coba Tombol** → Toast muncul.
+
+| Pertanyaan | Jawaban |
+|---|---|
+| Apa fungsi `@Composable`? | Menandai fungsi yang mendeskripsikan UI dan bisa dipanggil ulang saat data berubah. |
+| Di mana ReviewComposeScreen diletakkan? | Di luar class MainActivity, sekarang di `ui/ReviewComposeScreen.kt`. |
+| Kenapa Button tidak perlu findViewById? | Tidak ada objek View yang dicari; aksi diberikan lewat parameter `onClick`. |
+
+<LinkCard title="Dokumentasi: Compose layout basics" href="https://developer.android.com/develop/ui/compose/layouts/basics" />
+<LinkCard title="Dokumentasi: Modifiers" href="https://developer.android.com/develop/ui/compose/modifiers" />
+
+<Quiz items={[{"q": "Template project untuk Compose adalah…", "o": ["Empty Views Activity", "Empty Activity", "Basic Views Activity", "No Activity"], "a": 1, "e": "Empty Views Activity untuk XML; Empty Activity menyiapkan Compose."}, {"q": "Pengganti setContentView di Compose adalah…", "o": ["setContent { }", "inflate()", "setLayout()", "composeView()"], "a": 0, "e": "UI dipasang lewat setContent { MaterialTheme { … } }."}]} />

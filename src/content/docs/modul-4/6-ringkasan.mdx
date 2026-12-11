@@ -1,0 +1,38 @@
+---
+title: 6 Ringkasan
+description: 6 konsep MVVM dalam 16 commit.
+sidebar:
+  order: 6
+---
+
+## 6 konsep dalam 16 commit
+
+| Konsep | Commit | File | Baris kunci |
+|---|---|---|---|
+| Repository | c2 | BookRepository.kt | `fun getAllBooks() = sampleBooks` |
+| UiState | c3 | LibraryUiState.kt | `val visibleBooks get() = books.filter { … }` |
+| ViewModel + StateFlow | c4 | LibraryViewModel.kt | `val uiState = _uiState.asStateFlow()` |
+| UI stateless | c5–c8 | ui/*.kt | `onQueryChange: (String) -> Unit` |
+| Collect lifecycle | c11 | LibraryApp.kt | `uiState.collectAsStateWithLifecycle()` |
+| Bottom navigation | c12–c14 | LibraryApp.kt | `launchSingleTop = true; restoreState = true` |
+
+**Koreksi terhadap modul:** import `findStartDestination` · MaterialTheme + enableEdgeToEdge di MainActivity · package `com.namaanda` · kode lengkap dengan import.
+
+## Peta arsitektur akhir
+
+| Lapisan | Isi |
+|---|---|
+| Navigasi | MainActivity → LibraryApp: Scaffold + NavigationBar + NavHost (home, catalog, favorites, detail/\{bookId\}) |
+| View · `ui` | HomeScreen · BookListScreen · FavoritesScreen · BookDetailScreen |
+| ViewModel · `viewmodel` | LibraryViewModel (`_uiState` → `uiState`) · LibraryUiState |
+| Model · `model`, `data` | Book · BookRepository |
+
+**Teaser Modul 5:** hanya isi BookRepository yang berubah (Room), ViewModel & semua layar tetap, favorit bertahan setelah force stop.
+
+## 5 pertanyaan laporan
+
+1. Mengapa `_uiState` private tetapi `uiState` dapat diakses dari Composable?
+2. Apa beda `rememberSaveable` (Modul 3) dan StateFlow di ViewModel?
+3. Mengapa Bottom Navigation tidak menuju setiap detail buku?
+4. Apakah data favorit sudah tersimpan permanen? Mengapa?
+5. Apa dampaknya jika layar mengubah repository tanpa ViewModel?

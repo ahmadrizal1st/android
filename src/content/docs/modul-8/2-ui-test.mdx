@@ -1,0 +1,75 @@
+---
+title: 2 UI Test
+description: "Menguji layar Compose."
+sidebar:
+  order: 2
+  badge: c3
+---
+
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Commit from '../../../components/Commit.astro';
+import Flow from '../../../components/Flow.astro';
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+
+<Part dessert="nougat" name="Nougat" version="ANDROID 7.0 · API 24" part="Bagian 2" title="UI test" color="#FDD835" commits={["c3"]} note={"Nougat renyah saat digigit; layar diuji dengan disentuh."} />
+
+<Goals learn={["createComposeRule", "Mencari, mengklik, dan memeriksa node"]} need={[["1 Unit test", "/modul-8/1-unit-test/"], ["Modul 4: Stateless", "/modul-4/3-ui-stateless/"]]} />
+
+<Kind kind="teori" />
+
+## Cari, aksi, periksa
+
+Layar stateless mudah diuji: beri parameter palsu, tidak perlu ViewModel.
+
+<Flow animate title={"Tiga langkah UI test"} dir="row" steps={[{"t": "Cari", "s": "onNodeWithText", "c": "#64B5F6"}, {"t": "Aksi", "s": "performClick", "c": "#FFB74D"}, {"t": "Periksa", "s": "assertIsDisplayed / assertEquals", "c": "#3DDC84"}]} />
+
+<Kind kind="diff" at="c3 / c6" />
+
+## c3 Test BookListScreen
+
+<Commit hash="c3" msg="test: BookListScreen" add={27}>
+
+```kotlin title="app/src/androidTest/java/…/BookListScreenTest.kt" ins={1-31}
+package com.namaanda.perpustakaanmini
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class BookListScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun tombol_coba_lagi_memanggil_onRetry() {
+        var retries = 0
+        compose.setContent {
+            BookListScreen(
+                books = emptyList(), searchQuery = "", favoriteIds = emptySet(),
+                onQueryChange = {}, onBookClick = {}, onToggleFavorite = {}, onAddBook = {},
+                isRefreshing = false, errorMessage = "Server mati", onRetry = { retries++ }
+            )
+        }
+
+        compose.onNodeWithText("Server mati").assertIsDisplayed()
+        compose.onNodeWithText("Coba lagi").performClick()
+        assertEquals(1, retries)
+    }
+}
+```
+
+</Commit>
+
+Butuh emulator menyala. Jalankan lewat panah hijau atau `./gradlew connectedAndroidTest`.
+
+<LinkCard title="Dokumentasi: Testing in Compose" href="https://developer.android.com/develop/ui/compose/testing" />
+
+<Quiz items={[{"q": "UI test disimpan di folder…", "o": ["src/test", "src/androidTest", "src/main", "res"], "a": 1, "e": "androidTest berjalan di perangkat atau emulator."}]} />

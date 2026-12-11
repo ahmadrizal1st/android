@@ -1,0 +1,221 @@
+---
+title: 2 Lapisan Data & ViewModel
+description: Honeycomb (Android 3.0 · API 11). Commit c2–c4.
+sidebar:
+  order: 2
+  badge: c2–c4
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="honeycomb" name="Honeycomb" version="ANDROID 3.0 · API 11" part="Bagian 2" title="Lapisan data & ViewModel" color="#FFD54F" commits={['c2', 'c3', 'c4']} note={'Sarang lebah: sel-selnya teratur dan tiap sel punya tugas. Begitu juga lapisan Model, ViewModel, View.'} />
+
+<Goals learn={["Repository sebagai pintu data", "LibraryUiState dengan nilai turunan", "ViewModel + StateFlow, update + copy"]} need={[["1 Persiapan", "/modul-4/1-persiapan/"]]} />
+
+## Model tetap: jangan dibuat ulang
+
+`Book.kt` dan `SampleBooks.kt` sudah ada dari Modul 3. Modul 4 tidak mengubah model; yang berubah adalah **siapa yang memegang daftar buku**: dari Composable pindah ke ViewModel.
+
+<Block kind="mistake">Membuat ulang file model → error *Redeclaration: Book* atau *Conflicting declarations: val sampleBooks*.</Block>
+
+<Kind kind="teori" />
+
+## Kenapa perlu Repository?
+
+<Flow title="Satu pintu ke data" dir="row" steps={[{"t": "LibraryViewModel", "s": "tidak peduli sumber", "c": "#3DDC84", "a": "getAllBooks()"}, {"t": "BookRepository", "s": "pintu tunggal", "c": "#FDD835", "a": "sekarang / nanti"}, {"t": "sampleBooks → Room DAO", "s": "Modul 4 → Modul 5", "c": "#FFB74D"}]} />
+
+
+<Block kind="definisi">
+
+**Repository** adalah pintu masuk tunggal ke sumber data. Lapisan di atasnya tidak perlu tahu data berasal dari memori, database, atau internet.
+
+</Block>
+
+<Block kind="web">
+Seperti `api.js`: komponen memanggil `getAllBooks()`.
+
+```js
+export const getAllBooks = () => sampleBooks
+// nanti: fetch('/api/books')
+```
+</Block>
+
+<Block kind="mistake">Composable memanggil `sampleBooks` langsung → saat pindah ke Room semua layar harus ditulis ulang.</Block>
+
+<Kind kind="diff" at="c2 / c15" />
+
+## c2 BookRepository
+
+<Commit hash="b0fa29b" msg="feat: BookRepository" add={8}>
+
+```kotlin title="java/…/data/BookRepository.kt" ins={1-8}
+package com.namaanda.perpustakaanmini.data
+
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Repository sementara: data masih dari memori, belum Room maupun API. */
+class BookRepository {
+    fun getAllBooks(): List<Book> = sampleBooks
+}
+```
+
+</Commit>
+
+<Kind kind="teori" />
+
+## Satu objek untuk seluruh state layar: UiState
+
+<Block kind="definisi">
+
+`LibraryUiState` memuat semua yang perlu ditampilkan UI. Nilai turunan (`visibleBooks`, `favoriteBooks`) **dihitung** dari field dasar, bukan disimpan.
+
+</Block>
+
+<Block kind="mistake">Menyimpan `visibleBooks` sebagai field terpisah → bisa tidak sinkron dengan `searchQuery`. Hitung, jangan simpan.</Block>
+
+<Kind kind="diff" at="c3 / c15" />
+
+## c3 LibraryUiState
+
+Buat package `viewmodel` → New → Kotlin Class/File → File → `LibraryUiState`.
+
+<Commit hash="ba6c4bd" msg="feat: LibraryUiState" add={19}>
+
+```kotlin title="java/…/viewmodel/LibraryUiState.kt" ins={1-19}
+package com.namaanda.perpustakaanmini.viewmodel
+
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Satu representasi state yang diperlukan antarmuka. */
+data class LibraryUiState(
+    val books: List<Book> = emptyList(),
+    val searchQuery: String = "",
+    val favoriteIds: Set<String> = emptySet()
+) {
+    val visibleBooks: List<Book>
+        get() = books.filter { book ->
+            book.title.contains(searchQuery, ignoreCase = true) ||
+                book.author.contains(searchQuery, ignoreCase = true)
+        }
+
+    val favoriteBooks: List<Book>
+        get() = books.filter { it.id in favoriteIds }
+}
+```
+
+</Commit>
+
+`favoriteIds` berupa `Set<String>` berisi ID: tanpa duplikat, cek `in` cepat, mudah dikirim lewat route.
+
+<Kind kind="teori" />
+
+## ViewModel & StateFlow
+
+ViewModel dibuat sekali per layar/Activity dan disimpan di luar Activity, sehingga **lolos dari rotasi**. StateFlow adalah wadah nilai yang selalu punya isi terkini; siapa pun yang mengamatinya langsung mendapat nilai terbaru, lalu setiap perubahan berikutnya.
+
+<Flow title="Umur data saat rotasi" dir="row" steps={[{"t": "Activity lama", "s": "dihancurkan", "c": "#E57373", "a": "rotasi"}, {"t": "ViewModel", "s": "tetap hidup, uiState utuh", "c": "#3DDC84", "a": "disambung lagi"}, {"t": "Activity baru", "s": "membaca uiState yang sama", "c": "#64B5F6"}]} />
+
+
+<Block kind="definisi">
+
+**ViewModel** menyimpan state layar dan bertahan saat konfigurasi berubah (rotasi). **StateFlow** adalah aliran nilai yang selalu punya nilai terkini dan bisa diamati.
+
+</Block>
+
+| Tempat state | Rotasi | Force stop |
+|---|---|---|
+| Composable (`remember`) | hilang | hilang |
+| ViewModel | **bertahan** | hilang |
+| Database / Room | bertahan | **bertahan** (Modul 5) |
+
+## _uiState private, uiState publik
+
+<Flow title="Dapur dan etalase" dir="row" steps={[{"t": "_uiState", "s": "MutableStateFlow · private", "c": "#E57373", "a": "asStateFlow()"}, {"t": "uiState", "s": "StateFlow · read-only", "c": "#3DDC84", "a": "collect"}, {"t": "Composable", "s": "hanya membaca", "c": "#64B5F6"}]} />
+
+
+Hanya ViewModel yang boleh menulis state (`MutableStateFlow` private). UI menerima versi *read-only* (`StateFlow`) lewat `asStateFlow()`.
+
+<Block kind="mistake">Membuat `_uiState` publik → layar mana pun bisa mengubah state tanpa aturan.</Block>
+
+## update + copy
+
+`update` mengganti state dengan objek **baru** hasil `copy()`. Objek lama tidak diubah (*immutable*), sehingga StateFlow tahu ada perubahan. Toggle: `{B001} + "B002" = {B001, B002}`, lalu `- "B002" = {B001}`.
+
+<Block kind="web">
+
+```js
+setState(prev => ({ ...prev, searchQuery: q }))
+```
+
+</Block>
+
+<Block kind="mistake">Mengubah list/set lama di tempat → StateFlow tidak mendeteksi perubahan, UI tidak update.</Block>
+
+<Kind kind="diff" at="c4 / c15" />
+
+## c4 LibraryViewModel
+
+<Commit hash="a27ce13" msg="feat: LibraryViewModel" add={33}>
+
+```kotlin title="java/…/viewmodel/LibraryViewModel.kt" ins={1-33}
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import com.namaanda.perpustakaanmini.data.BookRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/** State dikelola di ViewModel, bukan di Composable. */
+class LibraryViewModel : ViewModel() {
+    private val repository = BookRepository()
+
+    private val _uiState = MutableStateFlow(
+        LibraryUiState(books = repository.getAllBooks())
+    )
+    val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { current -> current.copy(searchQuery = query) }
+    }
+
+    fun toggleFavorite(bookId: String) {
+        _uiState.update { current ->
+            val nextIds = if (bookId in current.favoriteIds) {
+                current.favoriteIds - bookId
+            } else {
+                current.favoriteIds + bookId
+            }
+            current.copy(favoriteIds = nextIds)
+        }
+    }
+}
+```
+
+</Commit>
+
+<Block kind="mistake" title="Koreksi modul">Potongan kode di modul tanpa package & import. Di sini ditulis lengkap.</Block>
+
+<Kind kind="test" />
+
+## Checkpoint 4-A: Make Project
+
+- [ ] **Build → Make Project** → BUILD SUCCESSFUL
+- [ ] Belum ada perubahan tampilan: itu normal
+- [ ] Tidak ada error *Redeclaration*
+- [ ] Tiga file baru di `data/` dan `viewmodel/`
+- [ ] Commit c2–c4 ke branch `feature/modul-4-mvvm`
+
+<LinkCard title="Dokumentasi: ViewModel overview" href="https://developer.android.com/topic/libraries/architecture/viewmodel" />
+<LinkCard title="Dokumentasi: StateFlow and SharedFlow" href="https://developer.android.com/kotlin/flow/stateflow-and-sharedflow" />
+
+<Quiz items={[{"q": "Kenapa _uiState private?", "o": ["Supaya cepat", "Agar hanya ViewModel yang bisa menulis state", "Syarat Kotlin", "Agar bisa diakses semua layar"], "a": 1, "e": "UI hanya menerima StateFlow read-only lewat asStateFlow()."}, {"q": "Mengubah Set favorit lama di tempat (mutable) berakibat…", "o": ["UI update normal", "StateFlow tidak mendeteksi perubahan", "Crash", "Data tersimpan permanen"], "a": 1, "e": "update { copy(...) } membuat objek baru sehingga perubahan terdeteksi."}]} />

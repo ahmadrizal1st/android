@@ -1,0 +1,140 @@
+---
+title: Tutor Android
+description: Modul praktikum Pemrograman Berbasis Platform, dibaca seperti Git log.
+template: splash
+hero:
+  tagline: Modul praktikum Android yang dibaca seperti Git log. Setiap commit membahas satu sub-materi, dengan diff kiri-kanan dan rujukan ke dokumentasi resmi.
+  image:
+    file: ../../assets/android.png
+    alt: Robot Android
+  actions:
+    - text: Mulai Modul 1
+      link: /modul-1/
+      icon: right-arrow
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Timeline from '../../components/Timeline.astro';
+import Kbd from '../../components/Kbd.astro';
+import Shortcuts from '../../components/Shortcuts.astro';
+import Kind from '../../components/Kind.astro';
+import Block from '../../components/Block.astro';
+import Commit from '../../components/Commit.astro';
+import Phone from '../../components/Phone.astro';
+import SplitDiff from '../../components/SplitDiff.astro';
+
+<Timeline />
+
+## Cara membaca dokumentasi ini
+
+Setiap modul dibaca seperti **Git log**: aplikasi dibangun sedikit demi sedikit, dan setiap *commit* membahas satu sub-materi. Ikuti urutannya dari atas ke bawah sambil mengetik kodenya sendiri di Android Studio.
+
+### 1. Struktur: modul → bagian → commit
+
+- **Modul** adalah satu topik besar, misalnya *Activity & Intent*.
+- **Bagian** diberi nama versi Android (Donut, Gingerbread, KitKat, …) dan punya ikon dessert sendiri. Urutannya mengikuti sejarah Android, dari Cupcake sampai Cinnamon Bun.
+- **Commit** (`c0`, `c1`, …) adalah satu langkah perubahan kode. Cabang tugas diberi kode `t1`, `t2`, … .
+
+### 2. Lencana jenis materi
+
+<Kind kind="teori" />
+Konsep dulu, lengkap dengan analogi dari dunia web.
+
+<Kind kind="diff" at="c1 / c11" />
+Perubahan kode di satu commit. `c1 / c11` artinya langkah ke-1 dari 11.
+
+<Kind kind="test" />
+Jalankan dan uji aplikasi di emulator atau HP.
+
+<Kind kind="tugas" />
+Latihan mandiri. Bagian `TODO` di kodenya sengaja dibiarkan untuk kamu isi.
+
+### 3. Kotak teori
+
+<Block kind="definisi">Pengertian singkat konsep yang dibahas.</Block>
+<Block kind="web">Padanan konsep itu di HTML, CSS, atau JavaScript, supaya lebih cepat dipahami.</Block>
+<Block kind="sintaks">Baris kode terpenting yang perlu diingat.</Block>
+<Block kind="mistake">Kesalahan yang paling sering terjadi dan cara menghindarinya.</Block>
+
+Setiap konsep juga punya tautan **Dokumentasi** ke developer.android.com sebagai sumber resmi.
+
+### 4. Membaca diff
+
+Baca seperti Pull Request di GitHub: **kiri = kode sebelum, kanan = kode sesudah**. Baris **merah** dihapus, baris **hijau** ditambahkan, dan baris tanpa warna tidak berubah (hanya patokan posisi). `L11–14` adalah rentang nomor baris di file aslinya, dan `⋯` menandai baris yang dilewati.
+
+<Commit hash="a1b2c3d" msg="contoh: ganti teks jadi string resource" add={2} rem={1}>
+
+<Phone slot="preview" screen="header" caption="hasil di emulator" />
+
+<SplitDiff
+	file="activity_main.xml"
+	lang="xml"
+	beforeLabel="L11–13"
+	afterLabel="L11–14"
+	del="2"
+	ins="2-3"
+	before={`
+<!-- Header -->
+android:text="Hi"
+<!-- Input -->`}
+	after={`
+<!-- Header -->
+android:text="@string/hi"
+<ImageView ... />
+<!-- Input -->`}
+/>
+
+Di sebelah kanan, panel **Running Devices** menampilkan hasil commit itu seperti emulator di Android Studio. Panel ini ikut turun saat halaman di-scroll.
+
+</Commit>
+
+### 5. Navigasi
+
+- **Sidebar kiri** berisi daftar bagian. Tombol **Kecilkan** di bawahnya (<Kbd win="Ctrl+B" mac="⌘+B" />) mengubah sidebar jadi deretan angka. Arahkan kursor ke angka untuk melihat nama materinya.
+- **Pencarian** (<Kbd win="Ctrl+K" mac="⌘+K" /> atau <Kbd win="/" mac="/" />) mencari di semua modul, termasuk isi kode. Sebelum mengetik, dialognya menampilkan kata kunci populer dan daftar halaman.
+- **Di halaman ini** muncul di kanan atas saat kamu scroll, untuk melompat ke judul tertentu.
+- **Tombol tema** di kanan atas untuk memilih tampilan otomatis, gelap, atau terang.
+
+<Block kind="tip">Ketik kodenya bertahap dengan <Kbd win="Ctrl+Space" mac="⌃+Space" /> (code completion), jangan copy-paste. Begitu satu commit selesai, jalankan aplikasinya dan bandingkan dengan panel Running Devices.</Block>
+
+### 6. Shortcut
+
+Tombol yang tampil di materi otomatis menyesuaikan OS kamu. Kolom OS kamu ditandai di tabel berikut.
+
+**Situs ini**
+
+<Shortcuts rows={[
+	{ act: 'Buka pencarian', win: 'Ctrl+K', mac: '⌘+K' },
+	{ act: 'Buka pencarian (alternatif)', win: '/', mac: '/' },
+	{ act: 'Tutup pencarian / pilihan tema', win: 'Esc', mac: 'Esc' },
+	{ act: 'Kecilkan / besarkan sidebar', win: 'Ctrl+B', mac: '⌘+B' },
+]} />
+
+**Android Studio** (yang dipakai di modul)
+
+<Shortcuts rows={[
+	{ act: 'Code completion', win: 'Ctrl+Space', mac: '⌃+Space' },
+	{ act: 'Quick fix / extract string resource', win: 'Alt+Enter', mac: '⌥+↩' },
+	{ act: 'Run aplikasi', win: 'Shift+F10', mac: '⌃+R' },
+	{ act: 'Format kode', win: 'Ctrl+Alt+L', mac: '⌥+⌘+L' },
+	{ act: 'Cari file', win: 'Ctrl+Shift+N', mac: '⇧+⌘+O' },
+	{ act: 'Cari di mana saja', win: 'Shift+Shift', mac: '⇧+⇧' },
+	{ act: 'Komentar baris', win: 'Ctrl+/', mac: '⌘+/' },
+]} />
+
+Linux memakai keymap yang sama dengan Windows. Sebagian distro memakai <Kbd win="Ctrl+Alt+L" mac="Ctrl+Alt+L" /> untuk mengunci layar. Kalau bentrok, ubah lewat **Settings → Keymap**.
+
+<LinkCard title="Dokumentasi: Keyboard shortcuts Android Studio" href="https://developer.android.com/studio/intro/keyboard-shortcuts" />
+
+## Daftar modul
+
+<CardGrid>
+	<LinkCard title="Modul 1 Activity & Intent" description="Activity, layout, string resource, Toast, Explicit & Implicit Intent." href="/modul-1/" />
+	<LinkCard title="Modul 2 RecyclerView" description="Daftar menu restoran dengan RecyclerView, Adapter, ViewHolder, dan halaman detail." href="/modul-2/" />
+	<LinkCard title="Modul 3 Jetpack Compose" description="Perpustakaan Mini: state, LazyColumn, dan Navigation Compose." href="/modul-3/" />
+	<LinkCard title="Modul 4 MVVM & StateFlow" description="ViewModel, StateFlow, Repository, dan Bottom Navigation." href="/modul-4/" />
+	<LinkCard title="Modul 5 Room CRUD" description="Room: Entity, DAO, Repository, dan form tambah/ubah/hapus." href="/modul-5/" />
+	<LinkCard title="Modul 6 REST API" description="Retrofit, offline-first dengan Room, dan gambar dengan Coil." href="/modul-6/" />
+	<LinkCard title="Modul 7 Firebase" description="Login email dan favorit tersinkron dengan Firestore." href="/modul-7/" />
+	<LinkCard title="Modul 8 Pengujian & Rilis" description="Unit test, UI test, signing, dan APK/AAB." href="/modul-8/" />
+</CardGrid>

@@ -1,0 +1,267 @@
+---
+title: 4 Bottom Navigation
+description: Jelly Bean (Android 4.1 · API 16). Commit c9–c15.
+sidebar:
+  order: 4
+  badge: c9–c15
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="jellybean" name="Jelly Bean" version="ANDROID 4.1 · API 16" part="Bagian 4" title="Bottom Navigation & integrasi" color="#EF5350" commits={['c9', 'c10', 'c11', 'c12', 'c13', 'c14', 'c15']} note={'Project Butter di Jelly Bean membuat Android terasa mulus. Di sini: pindah tab mulus tanpa menumpuk.'} />
+
+<Goals learn={["Bottom Navigation hanya untuk menu utama", "viewModel() & collectAsStateWithLifecycle()", "navigateToTab tanpa menumpuk"]} need={[["3 UI Stateless", "/modul-4/3-ui-stateless/"]]} />
+
+<Kind kind="diff" at="c9 / c15" />
+
+## c9 Hapus LibraryNavGraph lama
+
+Klik kanan `LibraryNavGraph.kt` → **Delete → Safe Delete**. Yang dihapus hanya file ini; package navigation & MainActivity tetap.
+
+<Commit hash="d3dd782" msg="refactor: hapus LibraryNavGraph lama" rem={32}>
+
+```kotlin title="java/…/navigation/LibraryNavGraph.kt" del={1-12}
+fun LibraryNavGraph() {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = "books") {
+        composable("books") {
+            BookListScreen(books = sampleBooks, onBookClick = { id -> navController.navigate("detail/$id") })
+        }
+        composable(route = "detail/{bookId}", /* ⋯ */) { entry ->
+            val id = entry.arguments?.getString("bookId")
+            val book = sampleBooks.firstOrNull { it.id == id }
+            BookDetailScreen(book, onBack = { navController.popBackStack() })
+        }
+    }
+```
+
+</Commit>
+
+File ini memanggil layar versi lama → sumber error *Too many arguments / No value passed*. Penggantinya: `LibraryApp.kt` (c10–c14).
+
+<Kind kind="teori" />
+
+## Menu utama vs halaman detail
+
+<Flow title="Graph navigasi LibraryApp" dir="row" steps={[{"t": "home", "s": "Beranda · bar tampil", "c": "#3DDC84"}, {"t": "catalog", "s": "Katalog · bar tampil", "c": "#3DDC84", "a": "detail/{id}"}, {"t": "detail/{bookId}", "s": "bar disembunyikan", "c": "#64B5F6"}]} caption="favorites juga tab utama dan bisa membuka detail/{id}." />
+
+
+<Block kind="definisi">
+
+`NavigationBar` berisi destination tingkat atas (Beranda, Katalog, Favorit). Detail adalah halaman turunan, bukan menu, sehingga bar disembunyikan.
+
+</Block>
+
+<Block kind="mistake">Menambah tab untuk setiap buku. Detail bukan menu; ia dibuka dari daftar.</Block>
+
+## viewModel() & collectAsStateWithLifecycle()
+
+<Block kind="definisi">
+
+`viewModel()` memberi instance ViewModel yang **sama** selama Activity hidup. `collectAsStateWithLifecycle()` mengubah StateFlow menjadi State Compose dan berhenti otomatis saat aplikasi di background.
+
+</Block>
+
+<Block kind="mistake">Membaca `uiState.value` sekali → UI tidak ikut update. Atau lupa import `getValue` untuk kata `by`. Membuat `LibraryViewModel()` langsung → objek baru tiap recomposition.</Block>
+
+## Pindah tab tanpa menumpuk
+
+<Flow title="navigate() polos" dir="row" steps={[{"t": "home", "c": "#FFB74D", "a": "Katalog"}, {"t": "home, catalog", "c": "#FFB74D", "a": "Favorit"}, {"t": "home, catalog, favorites", "c": "#FFB74D", "a": "Katalog"}, {"t": "… catalog lagi", "s": "Back harus ditekan berkali-kali", "c": "#E57373"}]} />
+<Flow title="navigateToTab()" dir="row" steps={[{"t": "home", "c": "#3DDC84", "a": "Katalog"}, {"t": "home, catalog", "s": "popUpTo(home) + singleTop", "c": "#3DDC84", "a": "Favorit"}, {"t": "home, favorites", "s": "state catalog disimpan", "c": "#3DDC84"}]} />
+
+
+`popUpTo(startDestination)` membersihkan tumpukan, `launchSingleTop` mencegah duplikat, `saveState`/`restoreState` menyimpan & memulihkan state tab.
+
+<Block kind="mistake">`navigate(route)` polos di bottom bar → tombol Back harus ditekan berkali-kali melewati tab yang sama.</Block>
+
+<Block kind="mistake" title="Koreksi modul">Modul menulis `import androidx.navigation.findStartDestination` (tidak ada). Yang benar: `import androidx.navigation.NavGraph.Companion.findStartDestination`, atau ketik `findStartDestination` lalu <kbd>Alt</kbd>+<kbd>Enter</kbd>.</Block>
+
+<Kind kind="diff" at="c10–c14 / c15" />
+
+## c10–c14 LibraryApp
+
+Dibangun bertahap dalam satu file `navigation/LibraryApp.kt`:
+
+| Commit | Hash | Isi |
+|---|---|---|
+| c10 | `9966571` | konstanta route + `MainTab` + `mainTabs` |
+| c11 | `72d8dff` | `viewModel()`, `collectAsStateWithLifecycle()`, `currentRoute` |
+| c12 | `e25ec9b` | `navigateToTab()` |
+| c13 | `c9bfc2d` | `Scaffold` + `NavigationBar` (hanya di tab utama) |
+| c14 | `c0dd855` | empat destination NavHost |
+
+<Commit hash="c0dd855" msg="feat: LibraryApp (c10–c14)" add={76}>
+
+<Phone slot="preview" screen="custom" caption="Katalog + bottom bar">
+	<p class="txt" style="font-size:.9rem"><b>Katalog Buku</b></p>
+	<div class="input" style="width:auto"><span class="val">kotlin</span></div>
+	<p class="txt">1 buku ditemukan</p>
+	<span class="card"><b>Pemrograman Kotlin</b>Dewi Pratama | Pemrograman | stok: 5<div class="chips"><span class="chip">Lihat Detail</span><span class="chip">Tambah Favorit</span></div></span>
+	<div class="tabs"><span>B<br />Beranda</span><span class="on">K<br />Katalog</span><span>F<br />Favorit</span></div>
+</Phone>
+
+```kotlin title="java/…/navigation/LibraryApp.kt" ins={1-115}
+package com.namaanda.perpustakaanmini.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.namaanda.perpustakaanmini.ui.BookDetailScreen
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+import com.namaanda.perpustakaanmini.ui.FavoritesScreen
+import com.namaanda.perpustakaanmini.ui.HomeScreen
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModel
+
+private const val HOME = "home"
+private const val CATALOG = "catalog"
+private const val FAVORITES = "favorites"
+private const val DETAIL = "detail/{bookId}"
+
+private data class MainTab(val route: String, val label: String, val marker: String)
+
+private val mainTabs = listOf(
+    MainTab(HOME, "Beranda", "B"),
+    MainTab(CATALOG, "Katalog", "K"),
+    MainTab(FAVORITES, "Favorit", "F")
+)
+
+@Composable
+fun LibraryApp(libraryViewModel: LibraryViewModel = viewModel()) {
+    val state by libraryViewModel.uiState.collectAsStateWithLifecycle()
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    fun navigateToTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(bottomBar = {
+        if (mainTabs.any { it.route == currentRoute }) {
+            NavigationBar {
+                mainTabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = currentRoute == tab.route,
+                        onClick = { navigateToTab(tab.route) },
+                        icon = { Text(tab.marker) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        }
+    }) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = HOME,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(HOME) {
+                HomeScreen(
+                    totalBooks = state.books.size,
+                    totalFavorites = state.favoriteBooks.size,
+                    onOpenCatalog = { navigateToTab(CATALOG) },
+                    onOpenFavorites = { navigateToTab(FAVORITES) }
+                )
+            }
+            composable(CATALOG) {
+                BookListScreen(
+                    books = state.visibleBooks,
+                    searchQuery = state.searchQuery,
+                    favoriteIds = state.favoriteIds,
+                    onQueryChange = libraryViewModel::updateSearchQuery,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onToggleFavorite = libraryViewModel::toggleFavorite
+                )
+            }
+            composable(FAVORITES) {
+                FavoritesScreen(
+                    favoriteBooks = state.favoriteBooks,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onRemoveFavorite = libraryViewModel::toggleFavorite
+                )
+            }
+            composable(
+                route = DETAIL,
+                arguments = listOf(navArgument("bookId") { type = NavType.StringType })
+            ) { entry ->
+                val id = entry.arguments?.getString("bookId")
+                val book = state.books.firstOrNull { it.id == id }
+                BookDetailScreen(
+                    book = book,
+                    isFavorite = book != null && book.id in state.favoriteIds,
+                    onBack = { navController.popBackStack() },
+                    onToggleFavorite = libraryViewModel::toggleFavorite
+                )
+            }
+        }
+    }
+}
+```
+
+</Commit>
+
+Satu `toggleFavorite` dipakai 3 layar → favorit selalu sinkron. `::` adalah *function reference*.
+
+<Kind kind="diff" at="c15 / c15" />
+
+## c15 MainActivity memanggil LibraryApp
+
+<Commit hash="87ab487" msg="feat: MainActivity memanggil LibraryApp" add={1} rem={1}>
+
+```kotlin title="java/…/MainActivity.kt" del={1} ins={2}
+        setContent { MaterialTheme { LibraryNavGraph() } }
+        setContent { MaterialTheme { LibraryApp() } }
+```
+
+</Commit>
+
+<Block kind="mistake" title="Koreksi modul">Kode akhir modul menghapus `enableEdgeToEdge()` dan `MaterialTheme { }`. Di sini keduanya dipertahankan.</Block>
+
+<Kind kind="test" />
+
+## Checkpoint 4-B: build pertama setelah refactor
+
+- [ ] Beranda: total 6 buku, favorit 0
+- [ ] Katalog: tombol Detail & Favorit
+- [ ] Detail B002: bottom bar tersembunyi
+- [ ] Favorit kosong: empty state tampil
+
+| Bila build error | Perbaikan |
+|---|---|
+| Import merah | <kbd>Alt</kbd>+<kbd>Enter</kbd>, cocokkan daftar import |
+| BookListScreen ganda | hanya boleh satu file di package ui |
+| LibraryNavGraph masih ada | hapus (Safe Delete) di c9 |
+| Kurung `}` LibraryApp | NavHost & Scaffold tertutup lengkap |
+
+<LinkCard title="Dokumentasi: Navigation bar" href="https://developer.android.com/develop/ui/compose/components/navigation-bar" />
+<LinkCard title="Dokumentasi: collectAsStateWithLifecycle" href="https://developer.android.com/develop/ui/compose/state#use-other-types-of-state-in-jetpack-compose" />
+
+<Quiz items={[{"q": "launchSingleTop = true mencegah…", "o": ["Bar tampil", "Duplikat destination yang sama di atas stack", "Rotasi", "Favorit hilang"], "a": 1, "e": "Tab yang sama tidak ditumpuk dua kali."}, {"q": "Kenapa detail buku tidak jadi tab?", "o": ["Tidak muat", "Detail adalah halaman turunan yang dibuka dari daftar", "Compose tidak mendukung", "Agar lebih cepat"], "a": 1, "e": "Bottom bar hanya berisi destination tingkat atas."}]} />

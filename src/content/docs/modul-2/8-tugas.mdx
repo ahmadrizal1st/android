@@ -1,0 +1,137 @@
+---
+title: 8 Tugas Detail Menu
+description: Upside Down Cake (Android 14 · API 34). Commit t1–t3.
+sidebar:
+  order: 8
+  badge: t1–t3
+---
+
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="upsidedown" name="Upside Down Cake" version="ANDROID 14 · API 34" part="Bagian 8" title="Tugas: halaman detail menu" color="#FFCC80" commits={['t1', 't2', 't3']} note={'Upside Down Cake = kue terbalik. Sekarang arah data dibalik: dari list ke halaman detail.'} />
+
+<Kind kind="tugas" />
+
+## Tugas 2.3 Halaman detail menu
+
+<Flow title="Data dari list ke detail" dir="row" steps={[{"t": "ListMenuAdapter", "s": "klik kartu Rendang", "c": "#3DDC84", "a": "putExtra ×3"}, {"t": "Intent", "s": "EXTRA_NAME · EXTRA_DESCRIPTION · EXTRA_PHOTO", "c": "#BA68C8", "a": "startActivity"}, {"t": "DetailMenuActivity", "s": "getStringExtra / getIntExtra", "c": "#64B5F6", "a": "set"}, {"t": "Layar detail", "s": "foto besar, nama, deskripsi", "c": "#FDD835"}]} />
+
+
+<Block kind="definisi">
+
+Saat kartu diklik, kirim data menu ke `DetailMenuActivity` lalu tampilkan foto besar, nama, dan deskripsi lengkap.
+
+</Block>
+
+**Checklist**
+
+- [ ] `activity_detail.xml`: ConstraintLayout, ImageView, 2 TextView
+- [ ] `DetailMenuActivity.kt`: tangkap `getStringExtra` / `getIntExtra`
+- [ ] Tampilkan data ke ImageView & TextView
+- [ ] `ListMenuAdapter`: `setOnClickListener` kirim Intent
+- [ ] Buat lewat wizard agar terdaftar di Manifest
+- [ ] Bonus: kirim objek `Menu` utuh dengan `@Parcelize`
+
+<Phone screen="custom" caption="DetailMenuActivity">
+	<span class="card" style="box-shadow:none;padding:0"><span class="pic" style="height:110px;margin:0;border-radius:0"></span></span>
+	<p class="txt"><b>RENDANG</b></p>
+	<p class="txt">Hidangan daging sapi empuk yang dimasak perlahan bersama santan kelapa dan aneka rempah khas Minang.</p>
+</Phone>
+
+<Block kind="sintaks">
+
+```kotlin
+val context = holder.itemView.context
+val intent = Intent(context, DetailMenuActivity::class.java)
+context.startActivity(intent)
+```
+
+</Block>
+
+<Block kind="mistake">Adapter bukan Activity: tidak ada `this`/`startActivity` langsung. Gunakan context dari `holder.itemView`.</Block>
+
+## t1 activity_detail.xml
+
+Buat lewat **New → Activity → Empty Views Activity** → `DetailMenuActivity`, layout `activity_detail`.
+
+<Commit hash="1a82128" msg="t1: activity_detail.xml" add={20}>
+
+```xml title="res/layout/activity_detail.xml" ins={1-21}
+<ImageView
+    android:id="@+id/img_detail"
+    android:layout_width="0dp"
+    android:layout_height="250dp"
+    android:scaleType="centerCrop"
+    tools:ignore="ContentDescription" />
+<!-- TODO: constraint Top, Start, End ke parent -->
+
+<TextView
+    android:id="@+id/tv_detail_name"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content" />
+<!-- TODO: bold, textAllCaps, Top -> Bottom img_detail -->
+
+<TextView
+    android:id="@+id/tv_detail_description"
+    android:layout_width="0dp"
+    android:layout_height="wrap_content" />
+<!-- TODO: Top -> Bottom tv_detail_name, Start/End ke parent -->
+```
+
+</Commit>
+
+## t2 DetailMenuActivity.kt
+
+<Commit hash="b3237c8" msg="t2: DetailMenuActivity.kt" add={10} rem={7}>
+
+```kotlin title="java/…/DetailMenuActivity.kt" ins={2-3,10-15}
+import android.os.Bundle
+import android.widget.ImageView
+import android.widget.TextView
+// ⋯
+class DetailMenuActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_detail)
+        val imgDetail = findViewById<ImageView>(R.id.img_detail)
+        val tvName = findViewById<TextView>(R.id.tv_detail_name)
+        val tvDescription = findViewById<TextView>(R.id.tv_detail_description)
+        // TODO: ambil nama & deskripsi dengan getStringExtra(...)
+        // TODO: ambil foto dengan getIntExtra("EXTRA_PHOTO", 0)
+        // TODO: tampilkan ke tvName, tvDescription, imgDetail
+    }
+}
+```
+
+</Commit>
+
+## t3 Kirim data dari ListMenuAdapter
+
+<Commit hash="26373db" msg="t3: kirim data dari ListMenuAdapter" add={5} rem={3}>
+
+```kotlin title="java/…/ListMenuAdapter.kt" ins={1,4-7} del={8-9}
+import android.content.Intent
+// ⋯
+holder.itemView.setOnClickListener {
+    val context = holder.itemView.context
+    val intent = Intent(context, DetailMenuActivity::class.java)
+    // TODO: putExtra nama, deskripsi & foto (photo bertipe Int)
+    context.startActivity(intent)
+    Toast.makeText(holder.itemView.context, "Menu yang kamu pilih $name",
+        Toast.LENGTH_SHORT).show()
+}
+```
+
+</Commit>
+
+Contoh solusi lengkap ada di halaman [Kode Lengkap](/modul-2/11-kode-lengkap/#detailmenuactivitykt).
+
+<LinkCard title="Dokumentasi: Intent extras" href="https://developer.android.com/guide/components/intents-filters#ExampleExplicit" />

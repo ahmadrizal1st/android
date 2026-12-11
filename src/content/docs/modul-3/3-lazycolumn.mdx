@@ -1,0 +1,249 @@
+---
+title: 3 Model Data & LazyColumn
+description: Snow Cone (Android 12 · API 31–32). Commit c6–c10.
+sidebar:
+  order: 3
+  badge: c6–c10
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="snowcone" name="Snow Cone" version="ANDROID 12 · API 31–32" part="Bagian 3" title="Model data & LazyColumn" color="#81D4FA" commits={['c6', 'c7', 'c8', 'c9', 'c10']} note={'Android 12 memperkenalkan Material You. Kartu buku kita memakai Card dari Material 3.'} />
+
+<Goals learn={["Model Book dan data contoh", "Filter reaktif sebagai nilai turunan", "LazyColumn dengan key"]} need={[["2 State", "/modul-3/2-state/"], ["Modul 2: Adapter", "/modul-2/4-adapter/"]]} />
+
+<Kind kind="diff" at="c6 / c15" />
+
+## c6 Package model, data, navigation + Book
+
+Klik kanan package utama → **New → Package**: `model`, `data`, `navigation`. Satu folder satu tanggung jawab.
+
+<Commit hash="eee0b35" msg="feat: model Book" add={9}>
+
+```kotlin title="java/…/model/Book.kt" ins={1-9}
+package com.namaanda.perpustakaanmini.model
+
+data class Book(
+    val id: String,
+    val title: String,
+    val author: String,
+    val category: String,
+    val stock: Int
+)
+```
+
+</Commit>
+
+Mirip `data class Menu` di Modul 2; `id` String dipakai sebagai **key** LazyColumn dan **argumen navigasi**.
+
+<Kind kind="diff" at="c7 / c15" />
+
+## c7 Data contoh 6 buku
+
+<Commit hash="7b94089" msg="feat: data contoh 6 buku" add={12}>
+
+```kotlin title="java/…/data/SampleBooks.kt" ins={1-12}
+package com.namaanda.perpustakaanmini.data
+
+import com.namaanda.perpustakaanmini.model.Book
+
+val sampleBooks = listOf(
+    Book("B001", "Pemrograman Kotlin", "Dewi Pratama", "Pemrograman", 5),
+    Book("B002", "Dasar Basis Data", "Bima Nugraha", "Basis Data", 3),
+    Book("B003", "Algoritma dan Struktur Data", "Alya Putri", "Algoritma", 4),
+    Book("B004", "Pengembangan Aplikasi Android", "Raka Wibowo", "Mobile", 2),
+    Book("B005", "Pengantar Jaringan Komputer", "Sinta Permata", "Jaringan", 0),
+    Book("B006", "Rekayasa Perangkat Lunak", "Fajar Aditya", "RPL", 7)
+)
+```
+
+</Commit>
+
+Modul 2 menyimpan data di strings.xml + `obtainTypedArray`; di sini cukup `listOf(...)`. B005 stok 0 dipakai di Tugas B.
+
+<Kind kind="teori" />
+
+## Filter reaktif & callback parameter
+
+`filteredBooks` bukan state; ia **nilai turunan** yang dihitung ulang dari `books` dan `keyword` setiap recomposition. Satu sumber kebenaran (keyword) membuat tampilan tidak mungkin tidak sinkron.
+
+<Flow title="Filter turunan" dir="row" steps={[{"t": "books", "s": "6 buku (parameter)", "c": "#FDD835"}, {"t": "keyword", "s": "\"basis\" (state)", "c": "#3DDC84", "a": "books.filter { … }"}, {"t": "filteredBooks", "s": "1 buku", "c": "#64B5F6", "a": "items(…)"}, {"t": "LazyColumn", "s": "kartu Dasar Basis Data", "c": "#BA68C8"}]} />
+
+
+<Block kind="definisi">
+
+`filteredBooks` dihitung ulang dari `keyword` setiap recomposition. Layar daftar menerima aksi klik sebagai parameter, jadi tidak tahu cara pindah halaman.
+
+</Block>
+
+<Block kind="web">
+
+```jsx
+function BookListScreen({ books, onBookClick }) {
+  const [keyword, setKeyword] = useState("")
+  const filtered = books.filter(b => b.title.includes(keyword))
+}
+```
+
+</Block>
+
+<Block kind="mistake">Menyimpan hasil filter sebagai state terpisah → data ganda yang bisa tidak sinkron. Cukup turunkan dari `keyword`.</Block>
+
+<Kind kind="diff" at="c8 / c15" />
+
+## c8 Pencarian reaktif
+
+<Commit hash="0368ab9" msg="feat: pencarian reaktif" add={40}>
+
+```kotlin title="java/…/ui/BookListScreen.kt" ins={1-24}
+package com.namaanda.perpustakaanmini.ui
+
+// ⋯ 14 baris import (lengkapi dengan Alt+Enter)
+@Composable
+fun BookListScreen(
+    books: List<Book>,
+    onBookClick: (String) -> Unit
+) {
+    var keyword by rememberSaveable { mutableStateOf("") }
+    val filteredBooks = books.filter {
+        it.title.contains(keyword, ignoreCase = true) ||
+            it.author.contains(keyword, ignoreCase = true)
+    }
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Text("Katalog Perpustakaan")
+        OutlinedTextField(
+            value = keyword,
+            onValueChange = { keyword = it },
+            label = { Text("Cari judul atau penulis") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("${filteredBooks.size} buku ditemukan")
+        // Pada langkah berikut: LazyColumn ditempatkan DI SINI.
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="teori" />
+
+## RecyclerView (Modul 2) vs LazyColumn
+
+<Flow title="Modul 2: 4 bagian" dir="row" steps={[{"t": "item_row_menu.xml", "c": "#64B5F6"}, {"t": "Adapter", "c": "#64B5F6"}, {"t": "ViewHolder", "c": "#64B5F6"}, {"t": "LayoutManager", "c": "#64B5F6"}]} />
+<Flow title="Modul 3: 2 bagian" dir="row" steps={[{"t": "LazyColumn", "s": "list + layout manager", "c": "#3DDC84", "a": "items(key = id)"}, {"t": "BookRow()", "s": "layout + klik dalam satu fungsi", "c": "#3DDC84"}]} />
+
+
+| Modul 2 · XML View | Modul 3 · Compose |
+|---|---|
+| 4 file: item_row_menu.xml, Adapter, ViewHolder, MainActivity | Satu file BookListScreen.kt |
+| `onCreateViewHolder` / `onBindViewHolder` / `getItemCount` | `items(filteredBooks, key = { it.id }) { book -> BookRow(...) }` |
+| `LinearLayoutManager(this)` | `LazyColumn` sekaligus pengganti LayoutManager |
+| `itemView.setOnClickListener` | `Card(onClick = onClick)` |
+
+Tetap sama: hanya item yang terlihat yang digambar (*lazy*), tiap item tetap punya layout + aksi klik.
+
+## Kenapa LazyColumn butuh key?
+
+<Block kind="definisi">
+
+`key` memberi identitas tetap pada tiap item. Saat daftar terfilter atau berubah urutan, Compose tahu item mana yang sama.
+
+</Block>
+
+<Block kind="web">Sama dengan prop `key` pada list React: `filtered.map(b => <BookRow key={b.id} book={b} />)`.</Block>
+
+<Block kind="mistake">Memakai `title` sebagai key: dua buku berjudul sama → crash *"Key was already used"*. Pakai `id` yang unik.</Block>
+
+<Kind kind="diff" at="c9 / c15" />
+
+## c9 LazyColumn + BookRow
+
+<Commit hash="d911290" msg="feat: LazyColumn + BookRow" add={24} rem={1}>
+
+```kotlin title="java/…/ui/BookListScreen.kt" ins={2-5,9-17,22-31} del={8}
+// import tambahan:
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+// ⋯
+        Text("${filteredBooks.size} buku ditemukan")
+        // Pada langkah berikut: LazyColumn ditempatkan DI SINI.
+        if (filteredBooks.isEmpty()) {
+            Text("Buku tidak ditemukan")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(items = filteredBooks, key = { it.id }) { book ->
+                    BookRow(book = book, onClick = { onBookClick(book.id) })
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun BookRow(book: Book, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text(book.title)
+            Text(book.author)
+            Text("${book.category} | Stok: ${book.stock}")
+        }
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="diff" at="c10 / c15" />
+
+## c10 Tampilkan katalog
+
+<Commit hash="09fb8f5" msg="chore: tampilkan katalog" add={3} rem={2}>
+
+<Phone slot="preview" screen="custom" caption="6 buku tampil">
+	<p class="txt"><b>Katalog Perpustakaan</b></p>
+	<div class="input" style="width:auto"><span class="hint">Cari judul atau penulis</span></div>
+	<p class="txt">6 buku ditemukan</p>
+	<span class="card"><b>Pemrograman Kotlin</b>Dewi Pratama<br />Pemrograman | Stok: 5</span>
+	<span class="card"><b>Dasar Basis Data</b>Bima Nugraha<br />Basis Data | Stok: 3</span>
+	<span class="card"><b>Algoritma dan Struktur Data</b>Alya Putri<br />Algoritma | Stok: 4</span>
+	<span class="card"><b>Pengembangan Aplikasi Android</b>Raka Wibowo<br />Mobile | Stok: 2</span>
+</Phone>
+
+```kotlin title="java/…/MainActivity.kt" ins={2-3,5} del={1,4}
+import com.namaanda.perpustakaanmini.ui.StateDemoScreen
+import com.namaanda.perpustakaanmini.data.sampleBooks
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+        setContent { MaterialTheme { StateDemoScreen() } }
+        setContent { MaterialTheme { BookListScreen(books = sampleBooks, onBookClick = {}) } }
+```
+
+</Commit>
+
+Klik buku belum pindah halaman karena callback masih `{}`. Itu normal; dilengkapi di tahap navigasi.
+
+<Kind kind="test" />
+
+## Checkpoint 3: cari Kotlin, basis, xyz
+
+| Ketik | Hasil |
+|---|---|
+| (kosong) | 6 buku ditemukan |
+| `Kotlin` | 1 buku: Pemrograman Kotlin |
+| `basis` | 1 buku: Dasar Basis Data |
+| `xyz` | 0 buku ditemukan · *Buku tidak ditemukan* |
+
+<LinkCard title="Dokumentasi: Lists and grids" href="https://developer.android.com/develop/ui/compose/lists" />
+<LinkCard title="Dokumentasi: Cards" href="https://developer.android.com/develop/ui/compose/components/card" />
+
+<Quiz items={[{"q": "Key LazyColumn yang tepat untuk daftar buku adalah…", "o": ["title", "author", "id", "index"], "a": 2, "e": "id unik; judul bisa kembar dan memicu crash \"Key was already used\"."}, {"q": "filteredBooks sebaiknya…", "o": ["Disimpan sebagai state terpisah", "Dihitung dari books dan keyword", "Disimpan di strings.xml", "Dibuat sekali di onCreate"], "a": 1, "e": "Nilai turunan selalu sinkron dengan sumbernya."}]} />

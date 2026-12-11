@@ -1,0 +1,22 @@
+---
+title: Glosarium
+description: Istilah penting Modul 3 Jetpack Compose.
+sidebar:
+  order: 89
+---
+
+Istilah yang dibahas di modul ini. Klik nama istilah untuk membuka materinya. Istilah dari modul lain ada di [Glosarium semua modul](/glosarium/).
+
+| Istilah | Arti |
+|---|---|
+| [**Jetpack Compose**](/modul-3/1-review-compose/) | Toolkit UI deklaratif: UI ditulis sebagai fungsi Kotlin @Composable. |
+| [**@Composable**](/modul-3/1-review-compose/) | Penanda fungsi yang menggambarkan UI dan bisa dipanggil ulang saat data berubah. |
+| [**Modifier**](/modul-3/1-review-compose/#column-row--modifier) | Rangkaian pengatur ukuran, jarak, dan perilaku elemen Compose. |
+| [**State**](/modul-3/2-state/) | Nilai yang diamati Compose (mutableStateOf); perubahan memicu recomposition. |
+| [**Recomposition**](/modul-3/2-state/) | Pemanggilan ulang fungsi @Composable yang membaca state yang berubah. |
+| [**remember / rememberSaveable**](/modul-3/2-state/#remember-vs-remembersaveable) | Menyimpan state antar recomposition; Saveable juga bertahan saat rotasi. |
+| [**LazyColumn**](/modul-3/3-lazycolumn/) | Daftar Compose yang hanya menggambar item terlihat; pengganti RecyclerView. |
+| [**key**](/modul-3/3-lazycolumn/#kenapa-lazycolumn-butuh-key) | Identitas unik item di LazyColumn agar Compose mengenali item yang sama. |
+| [**NavHost / NavController**](/modul-3/4-navigation/) | Graph layar dan pengendali perpindahan antar destination. |
+| [**Route**](/modul-3/4-navigation/) | Alamat teks sebuah destination, misalnya `detail/{bookId}`. |
+| [**State hoisting**](/modul-3/4-navigation/#siapa-pemilik-navcontroller-state-hoisting) | Memindahkan state/aksi ke pemanggil; layar menerima nilai dan callback. |

@@ -1,0 +1,23 @@
+---
+title: Error Umum
+description: Pesan error yang sering muncul di Modul 2 beserta penyebab dan perbaikannya.
+sidebar:
+  order: 90
+---
+
+import Block from '../../../components/Block.astro';
+
+Cocokkan pesan di panel **Build** atau **Logcat** dengan kolom pertama. Baca error **pertama** yang muncul; error berikutnya sering hanya akibat dari error pertama.
+
+| Pesan / gejala | Penyebab | Perbaikan |
+|---|---|---|
+| `RecyclerView kosong tanpa error` | LayoutManager atau adapter belum dipasang | Pasang rvMenu.layoutManager dan rvMenu.adapter (c9) |
+| `Foto tidak cocok dengan nama` | Jumlah/urutan data_photo tidak sejajar | Pastikan 8 item & urutan sama (c1) |
+| `The specified child already has a parent` | inflate(..., parent, true) | Ganti attachToRoot menjadi false (c7) |
+| `kotlin.NotImplementedError` | TODO("Not yet implemented") belum dihapus | Hapus baris TODO di adapter (c7) |
+| `UninitializedPropertyAccessException: rvMenu` | rvMenu dipakai sebelum findViewById | Isi rvMenu di onCreate sebelum dipakai (c8) |
+| `Satu kartu memenuhi layar` | Tinggi root item match_parent | Ganti layout_height menjadi wrap_content (c3) |
+| `@drawable/… merah` | Nama file gambar tidak sama atau memakai huruf besar/tanda hubung | Ganti nama file: huruf kecil, tanpa spasi (c1) |
+| `adapterPosition is deprecated` | API lama | Pakai variabel name hasil destructuring atau bindingAdapterPosition (c10) |
+
+<Block kind="tip">Klik kanan simbol merah lalu tekan <kbd>Alt</kbd>+<kbd>Enter</kbd> (Mac: <kbd>Option</kbd>+<kbd>Return</kbd>) untuk melihat saran perbaikan dari Android Studio.</Block>

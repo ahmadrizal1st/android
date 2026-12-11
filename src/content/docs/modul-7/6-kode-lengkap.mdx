@@ -1,0 +1,519 @@
+---
+title: 6 Kode Lengkap
+description: "File yang berubah di Modul 7."
+sidebar:
+  order: 6
+---
+
+Hanya file yang berubah. File lain sama dengan [Kode Lengkap Modul 6](/modul-6/7-kode-lengkap/).
+
+## Gradle
+
+```kotlin title="Gradle"
+// build.gradle.kts (Project), di dalam plugins { }
+id("com.google.gms.google-services") version "4.4.4" apply false
+
+// app/build.gradle.kts
+plugins {
+    // ⋯
+    id("com.google.gms.google-services")
+}
+dependencies {
+    // ⋯
+    implementation(platform("com.google.firebase:firebase-bom:34.4.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+}
+```
+
+## MainActivity.kt
+
+```kotlin title="MainActivity.kt"
+package com.namaanda.perpustakaanmini
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.namaanda.perpustakaanmini.data.auth.AuthRepository
+import com.namaanda.perpustakaanmini.navigation.LibraryApp
+import com.namaanda.perpustakaanmini.ui.LoginScreen
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val auth = AuthRepository()
+        setContent {
+            MaterialTheme {
+                val uid by auth.uid.collectAsStateWithLifecycle(auth.currentUid)
+                var error by remember { mutableStateOf<String?>(null) }
+                val user = uid
+                if (user == null) {
+                    LoginScreen(
+                        error = error,
+                        onLogin = { e, p -> error = null; auth.signIn(e, p) { error = it } },
+                        onRegister = { e, p -> error = null; auth.register(e, p) { error = it } }
+                    )
+                } else {
+                    LibraryApp(uid = user, onSignOut = auth::signOut)
+                }
+            }
+        }
+    }
+}
+```
+
+## data/auth/AuthRepository.kt
+
+```kotlin title="data/auth/AuthRepository.kt"
+package com.namaanda.perpustakaanmini.data.auth
+
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+
+class AuthRepository {
+    private val auth = Firebase.auth
+
+    /** uid pengguna aktif, null kalau belum login. */
+    val uid: Flow<String?> = callbackFlow {
+        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
+        auth.addAuthStateListener(listener)
+        awaitClose { auth.removeAuthStateListener(listener) }
+    }
+
+    val currentUid: String? get() = auth.currentUser?.uid
+
+    fun signIn(email: String, password: String, onError: (String) -> Unit) {
+        auth.signInWithEmailAndPassword(email, password)
+            .addOnFailureListener { onError(it.localizedMessage ?: "Gagal masuk") }
+    }
+
+    fun register(email: String, password: String, onError: (String) -> Unit) {
+        auth.createUserWithEmailAndPassword(email, password)
+            .addOnFailureListener { onError(it.localizedMessage ?: "Gagal daftar") }
+    }
+
+    fun signOut() = auth.signOut()
+}
+```
+
+## data/FavoriteStore.kt
+
+```kotlin title="data/FavoriteStore.kt"
+package com.namaanda.perpustakaanmini.data
+
+import com.google.firebase.Firebase
+import com.google.firebase.firestore.firestore
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+
+interface FavoriteStore {
+    val ids: Flow<Set<String>>
+    fun set(bookId: String, favorite: Boolean)
+}
+
+/** users/{uid}/favorites/{bookId} */
+class FirestoreFavoriteStore(uid: String) : FavoriteStore {
+    private val collection = Firebase.firestore.collection("users").document(uid).collection("favorites")
+
+    override val ids: Flow<Set<String>> = callbackFlow {
+        val listener = collection.addSnapshotListener { snapshot, _ ->
+            // error (misalnya setelah logout) membuat snapshot null: abaikan
+            snapshot?.let { trySend(it.documents.map { d -> d.id }.toSet()) }
+        }
+        awaitClose { listener.remove() }
+    }
+
+    // tidak di-await: saat offline Firestore menyimpan dulu, mengirim belakangan
+    override fun set(bookId: String, favorite: Boolean) {
+        val doc = collection.document(bookId)
+        if (favorite) doc.set(mapOf("addedAt" to System.currentTimeMillis())) else doc.delete()
+    }
+}
+```
+
+## viewmodel/LibraryViewModel.kt
+
+```kotlin title="viewmodel/LibraryViewModel.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.FavoriteStore
+import com.namaanda.perpustakaanmini.data.local.toBook
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+
+class LibraryViewModel(
+    private val repository: BookRepository,
+    private val favorites: FavoriteStore
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(LibraryUiState())
+    val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    init {
+        refresh()
+        viewModelScope.launch {
+            favorites.ids.collect { ids -> _uiState.update { it.copy(favoriteIds = ids) } }
+        }
+        viewModelScope.launch {
+            repository.books.collect { entities ->
+                _uiState.update { previous ->
+                    previous.copy(
+                        books = entities.map { it.toBook() },
+                        isLoading = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun refresh() = remote { repository.refresh() }
+    fun saveBook(book: Book) = remote { repository.save(book) }
+    fun deleteBook(id: String) = remote { repository.delete(id) }
+    fun toggleFavorite(id: String) = favorites.set(id, id !in _uiState.value.favoriteIds)
+
+    private fun remote(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+            val error = try {
+                block()
+                null
+            } catch (e: IOException) {
+                "Tidak bisa terhubung ke server."
+            } catch (e: HttpException) {
+                "Server menolak permintaan (${e.code()})."
+            }
+            _uiState.update { it.copy(isRefreshing = false, errorMessage = error) }
+        }
+    }
+}
+```
+
+## viewmodel/LibraryViewModelFactory.kt
+
+```kotlin title="viewmodel/LibraryViewModelFactory.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.FavoriteStore
+
+class LibraryViewModelFactory(
+    private val repository: BookRepository,
+    private val favorites: FavoriteStore
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        require(modelClass.isAssignableFrom(LibraryViewModel::class.java))
+        return LibraryViewModel(repository, favorites) as T
+    }
+}
+```
+
+## ui/LoginScreen.kt
+
+```kotlin title="ui/LoginScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun LoginScreen(
+    error: String?,
+    onLogin: (String, String) -> Unit,
+    onRegister: (String, String) -> Unit
+) {
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
+    val valid = email.isNotBlank() && password.length >= 6
+
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Masuk Perpustakaan", style = MaterialTheme.typography.headlineSmall)
+        OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            password, { password = it },
+            label = { Text("Kata sandi (min. 6)") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (error != null) Text(error, color = MaterialTheme.colorScheme.error)
+        Button(onClick = { onLogin(email.trim(), password) }, enabled = valid, modifier = Modifier.fillMaxWidth()) { Text("Masuk") }
+        TextButton(onClick = { onRegister(email.trim(), password) }, enabled = valid) { Text("Daftar akun baru") }
+    }
+}
+```
+
+## ui/HomeScreen.kt
+
+```kotlin title="ui/HomeScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun HomeScreen(
+    totalBooks: Int,
+    totalFavorites: Int,
+    onOpenCatalog: () -> Unit,
+    onAddBook: () -> Unit,
+    onSeedDemo: () -> Unit,
+    onSignOut: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Perpustakaan Mini", style = MaterialTheme.typography.headlineMedium)
+        Text("Total koleksi: $totalBooks buku")
+        Text("Favorit: $totalFavorites buku")
+        Button(onClick = onOpenCatalog, modifier = Modifier.fillMaxWidth()) {
+            Text("Lihat Katalog")
+        }
+        Button(onClick = onAddBook, modifier = Modifier.fillMaxWidth()) {
+            Text("Tambah Buku")
+        }
+        if (totalBooks == 0) {
+            Button(onClick = onSeedDemo, modifier = Modifier.fillMaxWidth()) {
+                Text("Muat 6 Buku Contoh")
+            }
+        }
+        TextButton(onClick = onSignOut) { Text("Keluar") }
+        Text("Data sekarang disimpan di Room dan tetap ada setelah aplikasi ditutup.")
+    }
+}
+```
+
+## navigation/LibraryApp.kt
+
+```kotlin title="navigation/LibraryApp.kt"
+package com.namaanda.perpustakaanmini.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.FirestoreFavoriteStore
+import com.namaanda.perpustakaanmini.data.local.LibraryDatabase
+import com.namaanda.perpustakaanmini.data.remote.Network
+import com.namaanda.perpustakaanmini.ui.BookDetailScreen
+import com.namaanda.perpustakaanmini.ui.BookFormScreen
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+import com.namaanda.perpustakaanmini.ui.FavoritesScreen
+import com.namaanda.perpustakaanmini.ui.HomeScreen
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModel
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModelFactory
+
+private const val HOME = "home"
+private const val CATALOG = "catalog"
+private const val FAVORITES = "favorites"
+private const val DETAIL = "detail/{bookId}"
+private const val FORM = "form?bookId={bookId}"
+
+private data class MainTab(val route: String, val label: String, val marker: String)
+
+private val mainTabs = listOf(
+    MainTab(HOME, "Beranda", "B"),
+    MainTab(CATALOG, "Katalog", "K"),
+    MainTab(FAVORITES, "Favorit", "F")
+)
+
+@Composable
+fun LibraryApp(uid: String, onSignOut: () -> Unit) {
+    val appContext = LocalContext.current.applicationContext
+    val repository = remember(appContext) {
+        BookRepository(LibraryDatabase.getInstance(appContext).bookDao(), Network.bookApi)
+    }
+    // key per uid: ganti akun, ganti ViewModel
+    val vm: LibraryViewModel = viewModel(
+        key = uid,
+        factory = LibraryViewModelFactory(repository, FirestoreFavoriteStore(uid))
+    )
+    val state by vm.uiState.collectAsStateWithLifecycle()
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    fun navigateToTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(bottomBar = {
+        if (mainTabs.any { it.route == currentRoute }) {
+            NavigationBar {
+                mainTabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = currentRoute == tab.route,
+                        onClick = { navigateToTab(tab.route) },
+                        icon = { Text(tab.marker) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        }
+    }) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = HOME,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(HOME) {
+                HomeScreen(
+                    totalBooks = state.books.size,
+                    totalFavorites = state.favoriteBooks.size,
+                    onOpenCatalog = { navigateToTab(CATALOG) },
+                    onAddBook = { navController.navigate("form") },
+                    onSeedDemo = vm::refresh,
+                    onSignOut = onSignOut
+                )
+            }
+            composable(CATALOG) {
+                BookListScreen(
+                    books = state.visibleBooks,
+                    searchQuery = state.searchQuery,
+                    favoriteIds = state.favoriteIds,
+                    onQueryChange = vm::updateSearchQuery,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onToggleFavorite = vm::toggleFavorite,
+                    onAddBook = { navController.navigate("form") },
+                    isRefreshing = state.isRefreshing,
+                    errorMessage = state.errorMessage,
+                    onRetry = vm::refresh
+                )
+            }
+            composable(FAVORITES) {
+                FavoritesScreen(
+                    favoriteBooks = state.favoriteBooks,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onRemoveFavorite = vm::toggleFavorite
+                )
+            }
+            composable(
+                route = DETAIL,
+                arguments = listOf(navArgument("bookId") { type = NavType.StringType })
+            ) { entry ->
+                val id = entry.arguments?.getString("bookId")
+                val book = state.books.firstOrNull { it.id == id }
+                BookDetailScreen(
+                    book = book,
+                    isFavorite = book != null && book.id in state.favoriteIds,
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate("form?bookId=$it") },
+                    onDelete = { vm.deleteBook(it); navController.popBackStack() },
+                    onToggleFavorite = vm::toggleFavorite
+                )
+            }
+            composable(
+                route = FORM,
+                arguments = listOf(navArgument("bookId") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                })
+            ) { entry ->
+                val bookId = entry.arguments?.getString("bookId").orEmpty()
+                val selected = state.books.firstOrNull { it.id == bookId }
+                if (bookId.isNotEmpty() && selected == null) {
+                    Text(if (state.isLoading) "Memuat buku..." else "Buku tidak ditemukan")
+                } else {
+                    BookFormScreen(
+                        book = selected,
+                        onSave = { vm.saveBook(it); navController.popBackStack() },
+                        onCancel = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
+    }
+}
+```
+
+## firestore.rules
+
+```txt title="firestore.rules"
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/favorites/{bookId} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```

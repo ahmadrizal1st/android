@@ -1,0 +1,270 @@
+---
+title: 4 Toast & Intent
+description: Lollipop (Android 5.0 · API 21). Commit c6–c8.
+sidebar:
+  order: 4
+  badge: c6–c8
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+
+<Part dessert="lollipop" name="Lollipop" version="ANDROID 5.0 · API 21" part="Bagian 4" title="Interaksi: Toast & Intent" color="#BA68C8" commits={['c6', 'c7', 'c8']} note={'Lollipop memperkenalkan Material Design. Mulai sekarang tombol-tombol kita benar-benar bereaksi saat disentuh.'} />
+
+<Goals learn={["Menangani klik dengan setOnClickListener", "Menampilkan Toast", "Pindah Activity dengan Explicit Intent + putExtra", "Membuka browser dengan Implicit Intent"]} need={[["3 String Resource & Lint", "/modul-1/3-string-lint/"]]} />
+
+<Kind kind="teori" />
+
+## findViewById, click listener & Toast
+
+Alurnya selalu tiga langkah: **cari** View dari layout dengan ID-nya, **pasang** aksi lewat `setOnClickListener`, lalu **jalankan** kode saat pengguna menyentuh. Lambda `{ ... }` yang diberikan ke listener tidak langsung dieksekusi; ia disimpan dan baru dipanggil ketika klik terjadi.
+
+<Flow title="Alur klik tombol" dir="row" steps={[{"t": "setContentView", "s": "layout di-inflate", "c": "#64B5F6"}, {"t": "findViewById", "s": "R.id.btnToast → objek Button", "c": "#64B5F6", "a": "setOnClickListener"}, {"t": "Pengguna tap", "s": "event klik", "c": "#FDD835"}, {"t": "Lambda jalan", "s": "Toast.makeText(...).show()", "c": "#3DDC84"}]} />
+
+
+<Block kind="definisi">
+
+`findViewById` mengambil View dari layout lewat id-nya. `setOnClickListener` menjalankan kode saat View ditekan. **Toast** = pop-up singkat yang hilang sendiri.
+
+</Block>
+
+<Block kind="web">
+≈ `document.getElementById()` + `addEventListener('click')` + `alert()`.
+
+```js
+const btn = document.getElementById("btnToast")
+btn.addEventListener("click", () => {
+  showSnackbar("Toast button clicked!")
+})
+```
+</Block>
+
+<Block kind="sintaks">
+
+```kotlin
+val btnToast = findViewById<Button>(R.id.btnToast)
+btnToast.setOnClickListener {
+    Toast.makeText(this, "Hi", Toast.LENGTH_SHORT).show()
+}
+```
+
+</Block>
+
+<Block kind="mistake">Lupa memanggil `.show()` → Toast tidak pernah muncul. Class merah? Tekan Enter saat code completion agar import otomatis.</Block>
+
+<LinkCard title="Dokumentasi: Toasts overview" href="https://developer.android.com/guide/topics/ui/notifiers/toasts" />
+
+<Kind kind="diff" at="c6 / c11" />
+
+## c6 · Toast
+
+<Commit hash="76c7996" msg="feat: Toast" add={11} rem={6}>
+
+<Phone slot="preview" screen="main" lint toast="Toast button clicked successfully!" caption="tap Show Toast" />
+
+<SplitDiff
+	file="java/…/profilefeedbackapp/MainActivity.kt"
+	lang="kotlin"
+	beforeLabel="L3–18"
+	afterLabel="L3–23"
+	del="4-5,8-12"
+	ins="2-4,9-16"
+	before={`
+import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+// ⋯
+        setContentView(R.layout.activity_main)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }`}
+	after={`
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+// ⋯
+        setContentView(R.layout.activity_main)
+        val etNama = findViewById<EditText>(R.id.etNama)
+        val btnToast = findViewById<Button>(R.id.btnToast)
+        val btnForm = findViewById<Button>(R.id.btnForm)
+        val btnBrowser = findViewById<Button>(R.id.btnBrowser)
+
+        btnToast.setOnClickListener {
+            Toast.makeText(this, "Toast button clicked successfully!", Toast.LENGTH_SHORT).show()
+        }`}
+/>
+
+Import `Button`, `EditText`, `Toast` ditambahkan. Blok `ViewCompat` bawaan dihapus mengikuti modul (opsional; biarkan jika header tertutup status bar). Empat baris `findViewById` mengambil semua View, lalu `btnToast` menampilkan Toast saat ditekan.
+
+</Commit>
+
+<Kind kind="teori" />
+
+## Intent & Explicit Intent
+
+Intent adalah **pesan** ke sistem Android. Kita tidak memanggil `FormActivity()` sendiri; kita menitipkan permintaan beserta data (`putExtra`) ke sistem, dan sistem yang membuat Activity tujuan lalu menaruhnya di atas *back stack*. Tombol Back atau `finish()` mengeluarkannya dari tumpukan sehingga MainActivity terlihat lagi.
+
+<Flow animate title="Explicit Intent membawa data" dir="row" steps={[{"t": "MainActivity", "s": "Intent(this, FormActivity::class.java)", "c": "#3DDC84", "a": "putExtra(\"EXTRA_SENDER\")"}, {"t": "Sistem Android", "s": "startActivity(intent)", "c": "#BA68C8", "a": "buat & tumpuk"}, {"t": "FormActivity", "s": "getStringExtra(\"EXTRA_SENDER\")", "c": "#64B5F6", "a": "finish()"}, {"t": "MainActivity", "s": "muncul lagi dari back stack", "c": "#3DDC84"}]} />
+
+
+<Block kind="definisi">
+
+Intent adalah "pesan" untuk menjalankan komponen lain. **Explicit Intent** menyebut tujuan secara jelas (misalnya `FormActivity`) dan bisa membawa data.
+
+</Block>
+
+<Block kind="web">
+Navigasi ke route tertentu sambil membawa parameter.
+
+```js
+// React Router
+navigate("/form", { state: { nama } })
+// atau query param
+location.href = "/form?sender=" + nama
+```
+</Block>
+
+<Block kind="sintaks">
+
+```kotlin
+val intent = Intent(this, FormActivity::class.java)
+intent.putExtra("EXTRA_SENDER", nama)
+startActivity(intent)
+```
+
+</Block>
+
+<Block kind="mistake">Key di `putExtra` dan `getStringExtra` harus sama persis (huruf besar-kecil juga). Lebih aman simpan sebagai konstanta.</Block>
+
+<LinkCard title="Dokumentasi: Intents and intent filters" href="https://developer.android.com/guide/components/intents-filters" />
+
+<Kind kind="diff" at="c7 / c11" />
+
+## c7 · Validasi + Explicit Intent
+
+<Commit hash="737ce68" msg="feat: validasi + Explicit Intent" add={17}>
+
+<Phone slot="preview" screen="main" lint error="Name is required!" toast="Please fill in your name first!" caption="nama kosong → Open Form" />
+
+```kotlin title="java/…/profilefeedbackapp/MainActivity.kt · SESUDAH" ins={3,10-24}
+package com.namaanda.profilefeedbackapp
+
+import android.content.Intent
+import android.os.Bundle
+// ⋯
+        btnToast.setOnClickListener {
+            Toast.makeText(this, "Toast button clicked successfully!", Toast.LENGTH_SHORT).show()
+        }
+
+        // Explicit Intent with validation
+        btnForm.setOnClickListener {
+            val nama = etNama.text.toString().trim()
+
+            // Validation: Check if EditText is empty
+            if (nama.isEmpty()) {
+                etNama.error = "Name is required!"
+                Toast.makeText(this, "Please fill in your name first!", Toast.LENGTH_SHORT).show()
+            } else {
+                // Move activity (Explicit Intent) with data
+                val intent = Intent(this, FormActivity::class.java)
+                intent.putExtra("EXTRA_SENDER", nama)
+                startActivity(intent)
+            }
+        }
+    }
+}
+```
+
+`trim()` membuang spasi di awal/akhir. Jika kosong, `etNama.error` menampilkan ikon merah + Toast peringatan. Jika terisi, Intent ke `FormActivity` membawa `EXTRA_SENDER`, lalu `startActivity()`.
+
+<Block kind="tip" title="Catatan">`FormActivity` masih merah karena belum ada. Ini normal dan akan hilang di c9.</Block>
+
+</Commit>
+
+<Kind kind="teori" />
+
+## Implicit Intent: biarkan sistem memilih
+
+Bedanya ada pada tujuan: Explicit menyebut **kelas** tujuan, Implicit hanya menyebut **aksi + data**. Sistem mencocokkan permintaan dengan `<intent-filter>` aplikasi yang terpasang; jika ada beberapa yang cocok, pengguna diminta memilih.
+
+<Flow title="Implicit Intent" steps={[{"t": "btnBrowser", "s": "ACTION_VIEW + https://…", "c": "#3DDC84", "a": "startActivity"}, {"t": "Sistem Android", "s": "cocokkan intent-filter", "c": "#BA68C8", "b": [{"a": "satu aplikasi cocok", "t": "langsung dibuka", "c": "#3DDC84"}, {"a": "beberapa cocok", "t": "pengguna memilih (chooser)", "c": "#64B5F6"}, {"a": "tidak ada yang cocok", "t": "ActivityNotFoundException", "c": "#E57373"}]}]} />
+
+
+<Block kind="definisi">
+
+**Implicit Intent** hanya menyebut aksi (misalnya `ACTION_VIEW` + URL). Sistem Android memilih aplikasi yang mampu menanganinya. Explicit = tujuan jelas di app sendiri; Implicit = aksi umum, app lain.
+
+</Block>
+
+<Block kind="web">
+Seperti link `https://` atau `mailto:` di HTML.
+
+```html
+<a href="https://akprind.ac.id">Website</a>
+<a href="mailto:prodi@kampus.ac.id">Email</a>
+<a href="tel:0274123456">Telepon</a>
+```
+</Block>
+
+<Block kind="sintaks">
+
+```kotlin
+val intent = Intent(Intent.ACTION_VIEW, "https://akprind.ac.id".toUri())
+startActivity(intent)
+// lain: ACTION_DIAL, ACTION_SEND
+```
+
+</Block>
+
+<Block kind="mistake">`toUri()` merah → import `androidx.core.net.toUri`.</Block>
+
+<LinkCard title="Dokumentasi: Common intents" href="https://developer.android.com/guide/components/intents-common" />
+
+<Kind kind="diff" at="c8 / c11" />
+
+## c8 · Implicit Intent
+
+<Commit hash="5c78aee" msg="feat: Implicit Intent" add={8}>
+
+<Phone slot="preview" screen="browser" caption="Browser · aplikasi lain" />
+
+```kotlin title="java/…/profilefeedbackapp/MainActivity.kt · SESUDAH · L8–50" ins={3,9-14}
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
+
+class MainActivity : AppCompatActivity() {
+// ⋯
+            }
+        }
+        // Implicit Intent (Open URL External Browser)
+        btnBrowser.setOnClickListener {
+            val query = "https://akprind.ac.id"
+            val intent = Intent(Intent.ACTION_VIEW, query.toUri())
+            startActivity(intent)
+        }
+
+    }
+}
+```
+
+`toUri()` mengubah String menjadi `Uri`. `btnBrowser` membuat Intent `ACTION_VIEW` dengan URL kampus, lalu sistem membuka browser yang tersedia.
+
+</Commit>
+
+<Quiz items={[{"q": "Apa beda Explicit dan Implicit Intent?", "o": ["Explicit menyebut kelas tujuan; Implicit hanya aksi + data", "Explicit hanya untuk browser", "Implicit wajib putExtra", "Tidak ada beda"], "a": 0, "e": "Explicit: Intent(this, FormActivity::class.java). Implicit: Intent(ACTION_VIEW, url), sistem yang memilih aplikasi."}, {"q": "Key di putExtra(\"EXTRA_SENDER\") dan getStringExtra(\"extra_sender\") berbeda huruf. Hasilnya?", "o": ["Tetap terbaca", "null, karena key harus sama persis", "Crash saat build", "Otomatis dikoreksi"], "a": 1, "e": "Key peka huruf besar-kecil. Simpan sebagai konstanta agar tidak salah ketik."}]} />

@@ -1,0 +1,75 @@
+---
+title: Pembuka
+description: Recap Modul 1 & 2, peta commit, dan hasil akhir Perpustakaan Mini.
+sidebar:
+  order: 0
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Kind kind="pembuka" />
+
+**Modul 3 Dari XML View ke Jetpack Compose**
+State · LazyColumn · Navigation, studi kasus *Perpustakaan Mini*.
+Pemrograman Berbasis Platform (IFP3125) · Prodi Informatika · Universitas AKPRIND Indonesia · Dosen: John Doe
+
+## Recap Modul 1 & 2 → Modul 3
+
+| Modul 1 | Modul 2 | Modul 3 |
+|---|---|---|
+| Activity + Intent | RecyclerView | Jetpack Compose |
+| Layout XML | item_row_menu.xml | `@Composable`, Column, Row |
+| findViewById + setOnClickListener | Adapter + ViewHolder | State + recomposition |
+| Intent + putExtra | LayoutManager | LazyColumn + Navigation |
+
+Konsepnya sama, **cara menulis UI-nya yang berubah**. Activity, Intent, dan lifecycle tetap ada di Compose.
+
+<Block kind="tip">Compose sangat bergantung pada import. Simbol merah? Tekan <kbd>Alt</kbd>+<kbd>Enter</kbd> (Mac: <kbd>Option</kbd>+<kbd>Return</kbd>).</Block>
+
+<Block kind="tip" title="Bahan rujukan">Ketemu istilah asing? Buka [Glosarium](/modul-3/98-glosarium/) modul ini. Error saat build? Cek [Error Umum](/modul-3/99-error-umum/). Keduanya ada di bagian bawah sidebar.</Block>
+
+## Peta commit: 16 langkah + 2 cabang tugas
+
+| Bagian | Versi | Commit | Isi |
+|---|---|---|---|
+| 1 | Quince Tart | c0–c2 | Template, ReviewComposeScreen, package ui |
+| 2 | Red Velvet Cake | c3–c5, ta1 | State, input reaktif, Tugas A |
+| 3 | Snow Cone | c6–c10 | Model Book, data contoh, pencarian, LazyColumn |
+| 4 | Tiramisu | c11–c14 | Gradle navigation, detail, NavGraph |
+| 5 | Vanilla Ice Cream | c15, tb1 | Uji fungsional, Tugas B |
+
+Commit di repo GitHub-mu dengan pesan yang sama di setiap checkpoint. Riwayat commit itulah bukti progres.
+
+## Hasil akhir
+
+<div style="display:flex;gap:1rem;flex-wrap:wrap">
+<Phone screen="custom" caption="Demo State">
+	<p class="txt">Demo State Pencarian Buku</p>
+	<div class="input" style="width:auto"><span class="val">Laut Bercerita</span></div>
+	<p class="txt">Kata kunci: Laut Bercerita</p>
+	<p class="txt">Jumlah karakter: 14</p>
+	<span class="btn" style="align-self:flex-start">Kosongkan</span>
+</Phone>
+<Phone screen="custom" caption="Katalog">
+	<p class="txt"><b>Katalog Perpustakaan</b></p>
+	<div class="input" style="width:auto"><span class="hint">Cari judul atau penulis</span></div>
+	<p class="txt">6 buku ditemukan</p>
+	<span class="card"><b>Pemrograman Kotlin</b>Dewi Pratama<br />Pemrograman | Stok: 5</span>
+	<span class="card"><b>Dasar Basis Data</b>Bima Nugraha<br />Basis Data | Stok: 3</span>
+	<span class="card"><b>Algoritma dan Struktur Data</b>Alya Putri<br />Algoritma | Stok: 4</span>
+</Phone>
+<Phone screen="custom" caption="Detail Buku">
+	<p class="txt" style="color:#2e7d32">Kembali ke daftar</p>
+	<p class="txt"><b>Detail Buku</b></p>
+	<p class="txt">ID: B002<br />Judul: Dasar Basis Data<br />Penulis: Bima Nugraha<br />Kategori: Basis Data<br />Stok: 3</p>
+</Phone>
+</div>
+
+<Block kind="tip" title="Rubrik">State 20% · pencarian + LazyColumn 25% · navigasi + ID 25% · bukti running 15% · GitHub 15%.</Block>
+
+<LinkCard title="Dokumentasi: Jetpack Compose" href="https://developer.android.com/develop/ui/compose" />

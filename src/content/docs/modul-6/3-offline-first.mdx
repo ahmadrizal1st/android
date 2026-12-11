@@ -1,0 +1,245 @@
+---
+title: 3 Offline-first
+description: "Repository menggabungkan server dan Room."
+sidebar:
+  order: 3
+  badge: c4–c5
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Commit from '../../../components/Commit.astro';
+import Flow from '../../../components/Flow.astro';
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+
+<Part dessert="pie" name="Pie" version="ANDROID 9 · API 28" part="Bagian 3" title="Repository offline-first" color="#64B5F6" commits={["c4", "c5"]} note={"Pie punya isi yang tersimpan di dalam kulitnya; data tersimpan di Room walau jaringan putus."} />
+
+<Goals learn={["Server sebagai sumber kebenaran, Room sebagai cache", "Menangani error jaringan di ViewModel"]} need={[["2 Retrofit", "/modul-6/2-retrofit/"], ["Modul 5: Repository", "/modul-5/3-repository-viewmodel/"]]} />
+
+<Kind kind="teori" />
+
+## Layar selalu membaca Room
+
+<Block kind="definisi">
+
+**Offline-first**: layar hanya membaca database lokal. Jaringan tugasnya memperbarui database itu; `Flow` Room lalu menyegarkan layar.
+
+</Block>
+
+<Flow animate title={"refresh()"} dir="row" steps={[{"t": "api.getBooks()", "s": "server", "c": "#BA68C8", "a": "sukses"}, {"t": "replaceAll()", "s": "satu transaksi", "c": "#FDD835", "a": "Flow"}, {"t": "Layar", "s": "data terbaru", "c": "#3DDC84"}]} caption={"Kalau request gagal, Room tidak disentuh: data lama tetap tampil."} />
+
+Favorit hanya ada di perangkat, jadi `replaceAll` menyimpannya dulu sebelum mengganti isi tabel.
+
+<Kind kind="diff" at="c4 / c6" />
+
+## c4 DAO & Repository
+
+Ganti isi `BookDao.kt` dan `BookRepository.kt`. `seedDemoBooks()` dihapus: data awal sekarang dari server.
+
+<Commit hash="c4" msg="feat: replaceAll di BookDao" add={9}>
+
+```kotlin title="java/…/data/local/BookDao.kt"
+package com.namaanda.perpustakaanmini.data.local
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface BookDao {
+    @Query("SELECT * FROM books ORDER BY title COLLATE NOCASE ASC")
+    fun observeAll(): Flow<List<BookEntity>>
+
+    @Query("SELECT * FROM books WHERE id = :bookId LIMIT 1")
+    suspend fun findById(bookId: String): BookEntity?
+
+    @Query("SELECT COUNT(*) FROM books")
+    suspend fun countBooks(): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(book: BookEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(books: List<BookEntity>)
+
+    @Update
+    suspend fun update(book: BookEntity)
+
+    @Delete
+    suspend fun delete(book: BookEntity)
+
+    @Query("DELETE FROM books")
+    suspend fun deleteAll()
+
+    // satu transaksi: layar tidak sempat melihat tabel kosong
+    @Transaction
+    suspend fun replaceAll(books: List<BookEntity>) {
+        val favorites = books.filter { findById(it.id)?.isFavorite == true }.map { it.id }.toSet()
+        deleteAll()
+        insertAll(books.map { it.copy(isFavorite = it.id in favorites) })
+    }
+}
+```
+
+</Commit>
+
+<Commit hash="c4" msg="feat: Repository offline-first" add={20}>
+
+```kotlin title="java/…/data/BookRepository.kt"
+package com.namaanda.perpustakaanmini.data
+
+import com.namaanda.perpustakaanmini.data.local.BookDao
+import com.namaanda.perpustakaanmini.data.local.BookEntity
+import com.namaanda.perpustakaanmini.data.local.toEntity
+import com.namaanda.perpustakaanmini.data.remote.BookApi
+import com.namaanda.perpustakaanmini.data.remote.BookDto
+import com.namaanda.perpustakaanmini.data.remote.toEntity
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.Flow
+
+/** Server sumber kebenaran, Room cache yang dibaca layar. */
+class BookRepository(private val dao: BookDao, private val api: BookApi) {
+    val books: Flow<List<BookEntity>> = dao.observeAll()
+
+    suspend fun refresh() {
+        dao.replaceAll(api.getBooks().map { it.toEntity() })
+    }
+
+    suspend fun save(book: Book) {
+        val dto = BookDto(book.id, book.title, book.author, book.category, book.stock)
+        val old = dao.findById(book.id)
+        if (old == null) {
+            dao.insert(api.create(dto).toEntity())
+        } else {
+            api.update(book.id, dto)
+            dao.update(book.toEntity(old.isFavorite))
+        }
+    }
+
+    suspend fun delete(bookId: String) {
+        api.delete(bookId)
+        dao.findById(bookId)?.let { dao.delete(it) }
+    }
+
+    suspend fun toggleFavorite(bookId: String) {
+        dao.findById(bookId)?.let {
+            dao.update(it.copy(isFavorite = !it.isFavorite))
+        }
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="diff" at="c5 / c6" />
+
+## c5 State & ViewModel
+
+<Commit hash="c5" msg="feat: isRefreshing dan errorMessage" add={2}>
+
+```kotlin title="java/…/viewmodel/LibraryUiState.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Satu representasi state yang diperlukan antarmuka. */
+data class LibraryUiState(
+    val books: List<Book> = emptyList(),
+    val searchQuery: String = "",
+    val favoriteIds: Set<String> = emptySet(),
+    val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val errorMessage: String? = null
+) {
+    val visibleBooks: List<Book>
+        get() = books.filter { book ->
+            book.title.contains(searchQuery, ignoreCase = true) ||
+                book.author.contains(searchQuery, ignoreCase = true)
+        }
+
+    val favoriteBooks: List<Book>
+        get() = books.filter { it.id in favoriteIds }
+}
+```
+
+</Commit>
+
+<Commit hash="c5" msg="feat: refresh dan penanganan error" add={20}>
+
+```kotlin title="java/…/viewmodel/LibraryViewModel.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.local.toBook
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+
+class LibraryViewModel(private val repository: BookRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(LibraryUiState())
+    val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    init {
+        refresh()
+        viewModelScope.launch {
+            repository.books.collect { entities ->
+                _uiState.update { previous ->
+                    previous.copy(
+                        books = entities.map { it.toBook() },
+                        favoriteIds = entities.filter { it.isFavorite }
+                            .map { it.id }.toSet(),
+                        isLoading = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun refresh() = remote { repository.refresh() }
+    fun saveBook(book: Book) = remote { repository.save(book) }
+    fun deleteBook(id: String) = remote { repository.delete(id) }
+    fun toggleFavorite(id: String) { viewModelScope.launch { repository.toggleFavorite(id) } }
+
+    private fun remote(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+            val error = try {
+                block()
+                null
+            } catch (e: IOException) {
+                "Tidak bisa terhubung ke server."
+            } catch (e: HttpException) {
+                "Server menolak permintaan (${e.code()})."
+            }
+            _uiState.update { it.copy(isRefreshing = false, errorMessage = error) }
+        }
+    }
+}
+```
+
+</Commit>
+
+<Block kind="mistake">Menangkap `Exception` semuanya → `CancellationException` coroutine ikut tertelan. Tangkap yang memang diharapkan: `IOException` dan `HttpException`.</Block>
+
+<LinkCard title="Dokumentasi: Build an offline-first app" href="https://developer.android.com/topic/architecture/data-layer/offline-first" />
+
+<Quiz items={[{"q": "Server mati saat refresh. Yang tampil di katalog?", "o": ["Kosong", "Data terakhir di Room", "Crash", "Data contoh baru"], "a": 1, "e": "Room tidak diubah kalau request gagal."}, {"q": "HttpException muncul ketika…", "o": ["Tidak ada internet", "Server membalas kode error seperti 404", "JSON kosong", "Room penuh"], "a": 1, "e": "Tidak ada koneksi menghasilkan IOException."}]} />

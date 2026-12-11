@@ -1,0 +1,56 @@
+---
+// Shortcut per OS. Nama tombol dipisah "+", mis. win="Ctrl+Space" mac="⌃+Space".
+// linux default sama dengan win. OS dideteksi skrip di head (html[data-os]).
+interface Props {
+	win: string;
+	mac: string;
+	linux?: string;
+}
+const { win, mac, linux = win } = Astro.props;
+const keys = (s: string) => s.split('+');
+const variants = [
+	['win', win],
+	['linux', linux],
+	['mac', mac],
+] as const;
+---
+
+<span class="kbd-set">
+	{
+		variants.map(([os, combo]) => (
+			<span class={`kbd-os kbd-${os}`} title={{ win: 'Windows', linux: 'Linux', mac: 'macOS' }[os]}>
+				{keys(combo).map((k, i) => (
+					<>
+						{i > 0 && <span class="plus">+</span>}
+						<kbd>{k}</kbd>
+					</>
+				))}
+			</span>
+		))
+	}
+</span>
+
+<style>
+	.kbd-os {
+		display: none;
+		white-space: nowrap;
+	}
+	.plus {
+		margin-inline: 0.2em;
+		color: var(--sl-color-gray-3);
+	}
+	kbd {
+		padding: 0.05em 0.4em;
+		border: 1px solid var(--sl-color-gray-5);
+		border-bottom-width: 2px;
+		background: var(--sl-color-gray-6);
+		font: 0.85em var(--__sl-font-mono);
+	}
+	/* tanpa JS tampilkan versi Windows */
+	:global(html:not([data-os])) .kbd-win,
+	:global(html[data-os='win']) .kbd-win,
+	:global(html[data-os='linux']) .kbd-linux,
+	:global(html[data-os='mac']) .kbd-mac {
+		display: inline;
+	}
+</style>

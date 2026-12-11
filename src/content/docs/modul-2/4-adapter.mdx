@@ -1,0 +1,201 @@
+---
+title: 4 Model & Adapter
+description: Ice Cream Sandwich (Android 4.0 · API 14). Commit c5–c7.
+sidebar:
+  order: 4
+  badge: c5–c7
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="ics" name="Ice Cream Sandwich" version="ANDROID 4.0 · API 14" part="Bagian 4" title="Model, Adapter & ViewHolder" color="#B0BEC5" commits={['c5', 'c6', 'c7']} note={'Ice cream sandwich berlapis: data di tengah, dijepit Adapter dan ViewHolder.'} />
+
+<Goals learn={["Membuat data class Menu", "Tiga fungsi wajib Adapter", "Peran ViewHolder"]} need={[["3 Layout List & Item", "/modul-2/3-layout/"]]} />
+
+<Kind kind="diff" at="c5 / c11" />
+
+## c5 data class Menu
+
+<Commit hash="3c1b81a" msg="feat: data class Menu" add={7}>
+
+```kotlin title="java/…/myrestaurantrecyclerview/Menu.kt" ins={1-7}
+package com.namaanda.myrestaurantrecyclerview
+
+data class Menu(
+    val name: String,
+    val description: String,
+    val photo: Int
+)
+```
+
+</Commit>
+
+<Block kind="mistake">`photo` bertipe `Int` karena isinya **ID resource** (`R.drawable.rendang`), bukan file gambar atau String nama file.</Block>
+
+<Kind kind="teori" />
+
+## Adapter & ViewHolder
+
+RecyclerView tidak tahu apa-apa soal `Menu`. Ia hanya bertanya ke Adapter: "berapa jumlah item?", "buatkan satu kartu", "isi kartu ini dengan data posisi ke-n". ViewHolder adalah wadah yang mengingat hasil `findViewById` satu kartu, sehingga pencarian View cukup sekali saat kartu dibuat.
+
+<Flow title="Percakapan RecyclerView \u2194 Adapter" dir="col" steps={[{"t": "getItemCount()", "s": "→ 8", "c": "#FDD835", "a": "butuh kartu"}, {"t": "onCreateViewHolder()", "s": "inflate item_row_menu → ListViewHolder", "c": "#64B5F6", "a": "untuk posisi n"}, {"t": "onBindViewHolder(holder, n)", "s": "listMenu[n] → foto, nama, deskripsi", "c": "#3DDC84"}]} />
+
+
+<Block kind="definisi">
+
+**Adapter** menjembatani data dan RecyclerView lewat 3 fungsi wajib. **ViewHolder** menyimpan referensi View satu item agar `findViewById` tidak dipanggil berulang.
+
+</Block>
+
+| Fungsi | Dipanggil saat | Isinya |
+|---|---|---|
+| `onCreateViewHolder` | Butuh kartu baru | inflate `item_row_menu` |
+| `onBindViewHolder` | Kartu diisi data posisi tertentu | set gambar & teks |
+| `getItemCount` | Menghitung jumlah item | `listMenu.size` |
+
+<Block kind="web">
+
+```js
+const view = tpl.content.cloneNode(true)      // onCreateViewHolder
+const { name, description, photo } = listMenu[i] // onBindViewHolder
+```
+
+</Block>
+
+<Block kind="mistake">Memanggil `findViewById` atau inflate di `onBindViewHolder` → manfaat daur ulang hilang, scroll jadi berat.</Block>
+
+<Kind kind="diff" at="c6 / c11" />
+
+## c6 Kerangka ListMenuAdapter
+
+Ketik `class ListMenuAdapter … : RecyclerView.Adapter<…>()`, lalu <kbd>Alt</kbd>+<kbd>Enter</kbd> → **Implement members** agar 3 fungsi dibuat otomatis.
+
+<Commit hash="00dde4d" msg="feat: kerangka ListMenuAdapter" add={31}>
+
+```kotlin title="java/…/ListMenuAdapter.kt" ins={1-31}
+package com.namaanda.myrestaurantrecyclerview
+
+import android.view.View
+import android.view.ViewGroup
+import androidx.recyclerview.widget.RecyclerView
+
+class ListMenuAdapter(private val listMenu: ArrayList<Menu>) :
+    RecyclerView.Adapter<ListMenuAdapter.ListViewHolder>() {
+
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): ListViewHolder {
+        TODO("Not yet implemented")
+    }
+
+    override fun onBindViewHolder(
+        holder: ListViewHolder,
+        position: Int
+    ) {
+        TODO("Not yet implemented")
+    }
+
+    override fun getItemCount(): Int {
+        TODO("Not yet implemented")
+    }
+
+    class ListViewHolder(itemView: View) :
+        RecyclerView.ViewHolder(itemView) {
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="teori" />
+
+## inflate & destructuring
+
+<Block kind="definisi">
+
+`inflate` mengubah file XML menjadi objek View. *Destructuring* memecah objek data class menjadi beberapa variabel sekaligus.
+
+</Block>
+
+<Block kind="sintaks">
+
+```kotlin
+val view = LayoutInflater.from(parent.context)
+    .inflate(R.layout.item_row_menu, parent, false)
+val (name, description, photo) = listMenu[position]
+```
+
+</Block>
+
+<Block kind="mistake">`attachToRoot = true` → crash *"The specified child already has a parent"*. Untuk RecyclerView selalu `false`.</Block>
+
+<Kind kind="diff" at="c7 / c11" />
+
+## c7 Lengkapi adapter
+
+<Commit hash="2570ff3" msg="feat: lengkapi adapter" add={14} rem={6}>
+
+```kotlin title="java/…/ListMenuAdapter.kt" ins={3,5-6,17-19,27-30,34,39-41} del={20,31}
+package com.namaanda.myrestaurantrecyclerview
+
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
+import android.view.ViewGroup
+import androidx.recyclerview.widget.RecyclerView
+
+class ListMenuAdapter(private val listMenu: ArrayList<Menu>) :
+    RecyclerView.Adapter<ListMenuAdapter.ListViewHolder>() {
+
+    override fun onCreateViewHolder(
+        parent: ViewGroup,
+        viewType: Int
+    ): ListViewHolder {
+        val view: View = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_row_menu, parent, false)
+        return ListViewHolder(view)
+        TODO("Not yet implemented")
+    }
+
+    override fun onBindViewHolder(
+        holder: ListViewHolder,
+        position: Int
+    ) {
+        val (name, description, photo) = listMenu[position]
+        holder.imgPhoto.setImageResource(photo)
+        holder.tvName.text = name
+        holder.tvDescription.text = description
+        TODO("Not yet implemented")
+    }
+
+    override fun getItemCount(): Int = listMenu.size
+    // sebelumnya: override fun getItemCount(): Int { TODO(...) }
+
+    class ListViewHolder(itemView: View) :
+        RecyclerView.ViewHolder(itemView) {
+        val imgPhoto: ImageView = itemView.findViewById(R.id.img_menu)
+        val tvName: TextView = itemView.findViewById(R.id.tv_item_name)
+        val tvDescription: TextView = itemView.findViewById(R.id.tv_item_description)
+    }
+}
+```
+
+</Commit>
+
+Baris merah adalah `TODO(...)` dari kerangka c6 yang harus dihapus.
+
+<LinkCard title="Dokumentasi: RecyclerView.Adapter" href="https://developer.android.com/reference/androidx/recyclerview/widget/RecyclerView.Adapter" />
+<LinkCard title="Kotlin: Destructuring declarations" href="https://kotlinlang.org/docs/destructuring-declarations.html" />
+
+<Quiz items={[{"q": "Di mana findViewById untuk kartu sebaiknya dipanggil?", "o": ["onBindViewHolder", "Konstruktor ViewHolder", "getItemCount", "MainActivity"], "a": 1, "e": "ViewHolder menyimpan referensi sekali saat dibuat; bind hanya mengisi data."}, {"q": "inflate(..., parent, true) pada adapter menyebabkan…", "o": ["Tidak ada efek", "Crash \"child already has a parent\"", "Scroll lebih cepat", "Kartu jadi grid"], "a": 1, "e": "RecyclerView yang memasang View; attachToRoot harus false."}]} />

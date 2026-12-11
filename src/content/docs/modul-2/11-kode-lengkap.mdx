@@ -1,0 +1,296 @@
+---
+title: 11 Kode Lengkap
+description: Isi akhir setiap file Modul 2, termasuk contoh solusi tugas.
+sidebar:
+  order: 11
+---
+
+Kode akhir setelah c11 ditambah **contoh solusi** tugas t1–t3. Coba kerjakan tugasnya sendiri dulu sebelum mencocokkan.
+
+## build.gradle.kts (Module :app)
+
+```kotlin title="app/build.gradle.kts" ins={3}
+plugins {
+    alias(libs.plugins.android.application)
+    id("kotlin-parcelize")
+}
+// ⋯ android { } dan dependencies { } bawaan template tidak berubah
+```
+
+## strings.xml
+
+```xml title="res/values/strings.xml"
+<resources>
+    <string name="app_name">My Restaurant RecyclerView</string>
+    <string name="food_name">Nama Makanan</string>
+    <string name="description">Deskripsi</string>
+    <string-array name="menu_name">
+        <item>Rendang</item>
+        <item>Nasi Goreng</item>
+        <item>Sate</item>
+        <item>Soto Banjar</item>
+        <item>Gado-gado</item>
+        <item>Gudeg</item>
+        <item>Rawon</item>
+        <item>Ayam Betutu</item>
+    </string-array>
+    <string-array name="menu_description">
+        <item>Hidangan daging sapi empuk yang dimasak perlahan bersama santan kelapa dan aneka rempah khas Minang selama berjam-jam hingga kuahnya mengering dan meresap sempurna.</item>
+        <item>Menu ikonik sejuta umat berupa nasi yang digoreng dengan bumbu bawang, cabai, kecap manis, serta suwiran ayam dan pelengkap kerupuk.</item>
+        <item>Sate daging ayam yang dibakar di atas arang panas, disajikan dengan lumuran bumbu kacang yang kental, manis, gurih, serta taburan bawang goreng.</item>
+        <item>Soto ayam berkuah bening dengan aroma rempah harum seperti kayu manis, cengkeh, dan kapulaga, disajikan bersama perkedel kentang dan suwiran daging ayam.</item>
+        <item>Salad tradisional khas Betawi yang terdiri dari campuran sayuran rebus, tahu, tempe, dan telur yang disiram dengan saus kacang gurih manis serta taburan kerupuk.</item>
+        <item>Olahan nangka muda khas Yogyakarta yang dimasak lama dengan gula jawa dan santan hingga manis, disajikan bersama sambal krecek dan opor ayam.</item>
+        <item>Sup daging sapi berkuah hitam pekat yang khas karena menggunakan bumbu kluwek, disajikan dengan tauge pendek, sambal terasi, dan telur asin.</item>
+        <item>Ayam utuh yang dibalur dengan bumbu genep (aneka rempah tradisional Bali yang kaya), lalu dipanggang atau dikukus lama hingga empuk dan meresap tajam.</item>
+    </string-array>
+    <integer-array name="data_photo">
+        <item>@drawable/rendang</item>
+        <item>@drawable/nasigoreng</item>
+        <item>@drawable/sate</item>
+        <item>@drawable/sotobanjar</item>
+        <item>@drawable/gadogado</item>
+        <item>@drawable/gudeg</item>
+        <item>@drawable/rawon</item>
+        <item>@drawable/ayambetutu</item>
+    </integer-array>
+</resources>
+```
+
+## activity_main.xml
+
+```xml title="res/layout/activity_main.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".MainActivity">
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_menu"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:listitem="@layout/item_row_menu"
+        app:layout_constraintTop_toTopOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
+```
+
+## item_row_menu.xml
+
+Sama persis dengan [c3](/modul-2/3-layout/#c3-layout-item_row_menu).
+
+## activity_detail.xml
+
+```xml title="res/layout/activity_detail.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    tools:context=".DetailMenuActivity">
+
+    <ImageView
+        android:id="@+id/img_detail"
+        android:layout_width="0dp"
+        android:layout_height="250dp"
+        android:scaleType="centerCrop"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:ignore="ContentDescription" />
+
+    <TextView
+        android:id="@+id/tv_detail_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="16dp"
+        android:textAllCaps="true"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/img_detail" />
+
+    <TextView
+        android:id="@+id/tv_detail_description"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="8dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_detail_name" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
+```
+
+## Menu.kt
+
+```kotlin title="java/…/Menu.kt"
+package com.namaanda.myrestaurantrecyclerview
+
+data class Menu(
+    val name: String,
+    val description: String,
+    val photo: Int
+)
+```
+
+## ListMenuAdapter.kt
+
+```kotlin title="java/…/ListMenuAdapter.kt"
+package com.namaanda.myrestaurantrecyclerview
+
+import android.content.Intent
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+
+class ListMenuAdapter(private val listMenu: ArrayList<Menu>) :
+    RecyclerView.Adapter<ListMenuAdapter.ListViewHolder>() {
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ListViewHolder {
+        val view: View = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_row_menu, parent, false)
+        return ListViewHolder(view)
+    }
+
+    override fun onBindViewHolder(holder: ListViewHolder, position: Int) {
+        val (name, description, photo) = listMenu[position]
+        holder.imgPhoto.setImageResource(photo)
+        holder.tvName.text = name
+        holder.tvDescription.text = description
+
+        holder.itemView.setOnClickListener {
+            val context = holder.itemView.context
+            val intent = Intent(context, DetailMenuActivity::class.java)
+            intent.putExtra(DetailMenuActivity.EXTRA_NAME, name)
+            intent.putExtra(DetailMenuActivity.EXTRA_DESCRIPTION, description)
+            intent.putExtra(DetailMenuActivity.EXTRA_PHOTO, photo)
+            context.startActivity(intent)
+        }
+    }
+
+    override fun getItemCount(): Int = listMenu.size
+
+    class ListViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+        val imgPhoto: ImageView = itemView.findViewById(R.id.img_menu)
+        val tvName: TextView = itemView.findViewById(R.id.tv_item_name)
+        val tvDescription: TextView = itemView.findViewById(R.id.tv_item_description)
+    }
+}
+```
+
+## MainActivity.kt
+
+```kotlin title="java/…/MainActivity.kt"
+package com.namaanda.myrestaurantrecyclerview
+
+import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var rvMenu: RecyclerView
+    private val list = ArrayList<Menu>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_main)
+
+        rvMenu = findViewById(R.id.rv_menu)
+        rvMenu.setHasFixedSize(true)
+
+        list.addAll(getListMenu())
+        showRecyclerList()
+    }
+
+    private fun getListMenu(): ArrayList<Menu> {
+        val dataName = resources.getStringArray(R.array.menu_name)
+        val dataDescription = resources.getStringArray(R.array.menu_description)
+        val dataPhoto = resources.obtainTypedArray(R.array.data_photo)
+        val listMenu = ArrayList<Menu>()
+        for (i in dataName.indices) {
+            val menu = Menu(dataName[i], dataDescription[i], dataPhoto.getResourceId(i, -1))
+            listMenu.add(menu)
+        }
+        dataPhoto.recycle()
+        return listMenu
+    }
+
+    private fun showRecyclerList() {
+        rvMenu.layoutManager = LinearLayoutManager(this)
+        val listMenuAdapter = ListMenuAdapter(list)
+        rvMenu.adapter = listMenuAdapter
+    }
+}
+```
+
+## DetailMenuActivity.kt
+
+```kotlin title="java/…/DetailMenuActivity.kt"
+package com.namaanda.myrestaurantrecyclerview
+
+import android.os.Bundle
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+
+class DetailMenuActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_detail)
+
+        val imgDetail = findViewById<ImageView>(R.id.img_detail)
+        val tvName = findViewById<TextView>(R.id.tv_detail_name)
+        val tvDescription = findViewById<TextView>(R.id.tv_detail_description)
+
+        tvName.text = intent.getStringExtra(EXTRA_NAME)
+        tvDescription.text = intent.getStringExtra(EXTRA_DESCRIPTION)
+        imgDetail.setImageResource(intent.getIntExtra(EXTRA_PHOTO, 0))
+    }
+
+    companion object {
+        const val EXTRA_NAME = "EXTRA_NAME"
+        const val EXTRA_DESCRIPTION = "EXTRA_DESCRIPTION"
+        const val EXTRA_PHOTO = "EXTRA_PHOTO"
+    }
+}
+```
+
+## AndroidManifest.xml
+
+```xml title="app/src/main/AndroidManifest.xml" ins={3-5}
+<application ...>
+    <!-- ⋯ -->
+    <activity
+        android:name=".DetailMenuActivity"
+        android:exported="false" />
+    <activity
+        android:name=".MainActivity"
+        android:exported="true">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+    </activity>
+</application>
+```

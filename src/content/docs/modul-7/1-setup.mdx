@@ -1,0 +1,66 @@
+---
+title: 1 Setup Firebase
+description: "Project Firebase, google-services.json, dan library."
+sidebar:
+  order: 1
+  badge: c0–c1
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Commit from '../../../components/Commit.astro';
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="cupcake" name="Cupcake" version="ANDROID 1.5 · API 3" part="Bagian 1" title="Setup Firebase" color="#F48FB1" commits={["c0", "c1"]} note={"Cupcake butuh loyang sebelum dipanggang; Firebase butuh project sebelum dipakai."} />
+
+<Goals learn={["Mendaftarkan aplikasi di Firebase Console", "Memasang plugin dan library"]} need={[["Modul 6", "/modul-6/"]]} />
+
+<Kind kind="diff" at="c0 / c5" />
+
+## c0 Project di Firebase Console
+
+<Steps>
+
+1. Buka `console.firebase.google.com`, masuk dengan akun Google-mu, buat project baru.
+2. **Add app → Android**, isi package `com.namaanda.perpustakaanmini` (sesuaikan dengan milikmu).
+3. Unduh `google-services.json`, letakkan di folder `app/`.
+4. Menu **Authentication** → Sign-in method → aktifkan **Email/Password**.
+5. Menu **Firestore Database** → Create database → **production mode**.
+
+</Steps>
+
+<Block kind="mistake">Package di Console tidak sama dengan `applicationId` → build gagal *No matching client found*.</Block>
+
+<Kind kind="diff" at="c1 / c5" />
+
+## c1 Plugin & library
+
+<Commit hash="c1" msg="build: Firebase Auth dan Firestore" add={8}>
+
+```kotlin title="Gradle Scripts"
+// build.gradle.kts (Project), di dalam plugins { }
+id("com.google.gms.google-services") version "4.4.4" apply false
+
+// app/build.gradle.kts
+plugins {
+    // ⋯
+    id("com.google.gms.google-services")
+}
+dependencies {
+    // ⋯
+    implementation(platform("com.google.firebase:firebase-bom:34.4.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+}
+```
+
+</Commit>
+
+Firebase **BoM** menentukan versi semua library Firebase, jadi library di bawahnya ditulis tanpa versi.
+
+<LinkCard title="Dokumentasi: Firebase Android BoM" href="https://firebase.google.com/docs/android/learn-more#bom" />
+
+<Quiz items={[{"q": "google-services.json diletakkan di…", "o": ["root project", "folder app/", "res/values", "src/main/java"], "a": 1, "e": "Plugin google-services membacanya dari modul app."}, {"q": "Gunanya Firebase BoM?", "o": ["Menyamakan versi library Firebase", "Mengecilkan APK", "Mengganti Gradle", "Menyimpan data"], "a": 0, "e": "Cukup satu versi, yaitu versi BoM."}]} />

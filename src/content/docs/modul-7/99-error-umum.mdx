@@ -1,0 +1,17 @@
+---
+title: Error Umum
+description: "Error yang sering muncul di Modul 7 Firebase."
+sidebar:
+  order: 90
+---
+
+Cocokkan pesan di panel **Build** atau **Logcat** dengan kolom pertama. Baca error **pertama** yang muncul.
+
+| Pesan / gejala | Penyebab | Perbaikan |
+|---|---|---|
+| `No matching client found for package name` | Package beda dengan yang didaftarkan | Samakan applicationId, unduh ulang google-services.json |
+| `File google-services.json is missing` | File belum ada di app/ | Unduh dari Project settings |
+| `CONFIGURATION_NOT_FOUND` | Authentication belum diaktifkan | Aktifkan Email/Password di Console |
+| `The email address is already in use` | Akun sudah terdaftar | Pakai tombol Masuk |
+| `PERMISSION_DENIED: Missing or insufficient permissions` | Aturan Firestore menolak | Cek Rules dan path users/uid/favorites |
+| `Default FirebaseApp is not initialized` | Plugin google-services belum aktif | Tambahkan plugin di app/build.gradle.kts, Sync |

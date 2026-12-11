@@ -1,0 +1,253 @@
+/* Palet diambil dari deck PPT (tema Darcula Android Studio). */
+:root {
+	--sl-font: Arial, system-ui, sans-serif;
+	--sl-font-mono: 'JetBrains Mono', Consolas, monospace;
+	
+}
+
+:root[data-theme='dark'] {
+	--sl-color-accent-low: #1f3a2a;
+	--sl-color-accent: #3ddc84;
+	--sl-color-accent-high: #3ddc84;
+	--sl-color-white: #e8eaed;
+	--sl-color-gray-1: #e8eaed;
+	--sl-color-gray-2: #a9b7c6;
+	--sl-color-gray-3: #9aa0a6;
+	--sl-color-gray-4: #6e7681;
+	--sl-color-gray-5: #393b40;
+	--sl-color-gray-6: #2b2d30;
+	--sl-color-black: #1e1f22;
+}
+
+:root[data-theme='light'] {
+	--sl-color-accent-low: #d9f7e6;
+	--sl-color-accent: #0f7a3f;
+	--sl-color-accent-high: #0b4d29;
+}
+
+.phone-grid {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1.25rem;
+	justify-content: center;
+	margin-block: 1.5rem;
+}
+
+/* Kolom kanan dihapus: "Di halaman ini" jadi panel tepi kanan yang muncul saat scroll
+   (kelas is-scrolling dipasang oleh skrip di astro.config). */
+@media (min-width: 72rem) {
+	:root {
+		--sl-content-width: 80rem;
+	}
+	[data-has-sidebar][data-has-toc] .main-pane {
+		width: 100%;
+	}
+	.right-sidebar-container {
+		position: fixed;
+		top: var(--sl-nav-height);
+		right: 0;
+		z-index: 20;
+		width: 17rem;
+		opacity: 0;
+		transform: translateX(8px);
+		pointer-events: none;
+		transition:
+			opacity 0.25s ease,
+			transform 0.25s ease;
+	}
+	html.is-scrolling .right-sidebar-container,
+	.right-sidebar-container:hover {
+		opacity: 1;
+		transform: none;
+		pointer-events: auto;
+	}
+	/* menempel di tepi kanan seperti minimap VS Code */
+	.right-sidebar {
+		position: static;
+		height: auto;
+		max-height: 60vh;
+		padding-top: 0;
+		border: 1px solid var(--sl-color-hairline-shade);
+		border-inline-end: 0;
+		border-top: 0;
+		border-radius: 0;
+		background: color-mix(in srgb, var(--sl-color-bg-sidebar) 90%, transparent);
+		backdrop-filter: blur(6px);
+	}
+	/* warna item sama dengan sidebar kiri */
+	.right-sidebar-panel a {
+		padding: 0.2rem 0.5rem;
+		border-radius: 0;
+		color: var(--sl-color-gray-2);
+	}
+	.right-sidebar-panel a[aria-current='true'] {
+		background: var(--sl-color-text-accent);
+		color: var(--sl-color-text-invert);
+		font-weight: 600;
+	}
+	.right-sidebar-panel a {
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.right-sidebar .sl-container {
+		width: auto;
+		max-width: none;
+	}
+}
+
+/* Search di tengah navbar */
+@media (min-width: 50rem) {
+	.header {
+		grid-template-columns: 1fr minmax(0, 36rem) 1fr !important;
+	}
+	.header > :nth-child(2) {
+		justify-content: center;
+	}
+	.header > :nth-child(2) site-search,
+	.header > :nth-child(2) site-search > button {
+		width: 100%;
+		max-width: none;
+	}
+	.header > .right-group {
+		justify-self: end;
+	}
+}
+
+/* Sidebar mini: lebar tinggal selebar tombol toggle */
+@media (min-width: 50rem) {
+	html.sidebar-mini {
+		--sl-sidebar-width: 4.5rem;
+	}
+}
+
+/* Semua sudut siku dan tanpa bayangan. Pengecualian: bingkai emulator dan
+   lingkaran ikon dessert, karena bentuknya bagian dari ilustrasi. */
+:not(.phone-wrap, .phone-wrap *, .part .dessert, .marquee .dot),
+::before,
+::after {
+	border-radius: 0 !important;
+}
+*,
+::before,
+::after {
+	box-shadow: none !important;
+}
+
+/* tombol kecil/besar sidebar selalu di dasar sidebar */
+@media (min-width: 50rem) {
+	.sidebar-content {
+		display: flex;
+		flex-direction: column;
+		min-height: 100%;
+	}
+	/* buang sisa jarak bawah bawaan dan gutter scrollbar supaya tombol sampai pojok */
+	.sidebar-content::after {
+		content: none !important;
+	}
+	.sidebar-pane {
+		scrollbar-gutter: auto !important;
+		scrollbar-width: thin;
+	}
+	.sb-toggle-wrap {
+		margin-top: auto !important;
+	}
+}
+
+/* nama menu sidebar satu baris, dipotong dengan … (lencana commit tetap utuh) */
+.sidebar-content a {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+}
+.sidebar-content a > span:first-child {
+	min-width: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+.sidebar-content a > .sl-badge {
+	flex: none;
+}
+
+/* di menu HP, tombol tema di kanan supaya pilihannya muat saat terbuka ke kiri */
+.mobile-preferences {
+	justify-content: flex-end;
+}
+
+/* pencarian: hover/fokus hijau, sama dengan tombol sidebar */
+site-search > button:hover,
+site-search > button:focus-visible {
+	border-color: var(--sl-color-accent) !important;
+	color: var(--sl-color-accent) !important;
+}
+#starlight__search .pagefind-ui__search-input {
+	border: 1px solid var(--sl-color-gray-5) !important;
+	border-radius: 0 !important;
+	transition: none !important;
+}
+#starlight__search .pagefind-ui__search-input:hover,
+#starlight__search .pagefind-ui__search-input:focus {
+	border-color: var(--sl-color-accent) !important;
+	outline: none !important;
+}
+#starlight__search .pagefind-ui__form:hover::before,
+#starlight__search .pagefind-ui__form:focus-within::before {
+	background-color: var(--sl-color-accent) !important;
+}
+
+/* item terpilih pakai hijau Android #3DDC84 di tema gelap maupun terang */
+:root {
+	--android-green: #3ddc84;
+	--android-ink: #06210f;
+}
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sb-mini a[aria-current='page'],
+.right-sidebar-panel a[aria-current='true'],
+starlight-theme-picker .options button[aria-pressed='true'],
+.ss-links a:hover {
+	border-color: var(--android-green) !important;
+	background: var(--android-green) !important;
+	color: var(--android-ink) !important;
+}
+
+/* nomor materi dan "Modul N" berwarna kuning; di item terpilih (latar hijau) ikut warna teks gelap */
+:root {
+	--num-yellow: #fdd835;
+}
+:root[data-theme='light'] {
+	--num-yellow: #8a6100;
+}
+.num,
+.sb-mini a.num {
+	color: var(--num-yellow);
+}
+[aria-current='page'] .num,
+.sb-mini a.num[aria-current='page'],
+.ss-links a:hover .num {
+	color: inherit;
+}
+.sb-mini a.num[aria-current='page'] {
+	color: var(--android-ink);
+}
+
+#toast {
+	position: fixed;
+	right: 1.5rem;
+	bottom: 1.5rem;
+	z-index: 1000;
+	transform: translateY(0.5rem);
+	padding: 0.55rem 1rem;
+	border: 1px solid var(--android-green);
+	background: var(--sl-color-black);
+	color: var(--sl-color-white);
+	font-size: 0.85rem;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s, transform 0.2s;
+}
+#toast.show {
+	opacity: 1;
+	transform: none;
+}

@@ -1,0 +1,49 @@
+---
+title: 7 Pengujian
+description: Oreo (Android 8.0 · API 26). Commit c11.
+sidebar:
+  order: 7
+  badge: c11
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="oreo" name="Oreo" version="ANDROID 8.0 · API 26" part="Bagian 7" title="Pengujian" color="#90CAF9" commits={['c11']} note={'Oreo dicek lapis demi lapis. Uji list, foto, dan klik satu per satu.'} />
+
+<Kind kind="test" at="c11 / c11" />
+
+## Checkpoint: uji list & klik
+
+<Steps>
+
+1. **Run** di emulator atau HP dengan USB Debugging aktif. Delapan kartu menu tampil berurutan dengan foto yang sesuai.
+2. **Gulir** sampai Ayam Betutu. Foto Gado-gado, Gudeg, Rawon tidak bergeser.
+3. **Tap** kartu Nasi Goreng → Toast *"Menu yang kamu pilih Nasi Goreng"*.
+4. **Putar layar**. List tetap tampil.
+
+</Steps>
+
+<Phone screen="custom" toast="Menu yang kamu pilih Nasi Goreng" caption="Toast nama menu muncul">
+	<div class="bar">My Restaurant RecyclerView</div>
+	<span class="card"><span class="pic"></span><b>RENDANG</b>Hidangan daging sapi empuk…</span>
+	<span class="card"><span class="pic" style="background:linear-gradient(135deg,#ffd54f,#a1887f)"></span><b>NASI GORENG</b>Menu ikonik sejuta umat…</span>
+	<span class="card"><span class="pic" style="background:linear-gradient(135deg,#ff8a65,#6d4c41)"></span><b>SATE</b>Sate daging ayam yang dibakar…</span>
+</Phone>
+
+## Checklist debugging
+
+| Gejala | Cek |
+|---|---|
+| List kosong, tanpa error | LayoutManager & adapter sudah dipasang? (c9) |
+| Foto tidak cocok dengan nama | `data_photo` 8 item & urutan sejajar? (c1) |
+| Crash saat dibuka | `attachToRoot = false`? `TODO()` sudah dihapus? (c7) |
+| Satu kartu memenuhi layar | Tinggi root item = `wrap_content`? (c3) |
+| `@drawable` merah | Nama file gambar sama persis? (c1) |
+
+<LinkCard title="Dokumentasi: Run apps on a hardware device" href="https://developer.android.com/studio/run/device" />

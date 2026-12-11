@@ -1,0 +1,113 @@
+---
+title: 1 Server & Dependensi
+description: "HTTP, JSON, server lokal, dan library."
+sidebar:
+  order: 1
+  badge: c0–c1
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Commit from '../../../components/Commit.astro';
+import Flow from '../../../components/Flow.astro';
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+
+<Part dessert="donut" name="Donut" version="ANDROID 1.6 · API 4" part="Bagian 1" title="Server & dependensi" color="#FFB74D" commits={["c0", "c1"]} note={"Donut punya lubang di tengah; aplikasi kita punya celah yang diisi server."} />
+
+<Goals learn={["Dasar HTTP, REST, dan JSON", "Menjalankan server latihan di komputer", "Izin internet dan dependensi"]} need={[["Modul 5: Room", "/modul-5/1-ksp-room/"]]} />
+
+<Kind kind="teori" />
+
+## HTTP, REST, dan JSON
+
+Aplikasi mengirim **request** (metode + URL + isi), server membalas **response** (kode status + isi JSON). REST memetakan operasi CRUD ke metode HTTP:
+
+| Operasi | Metode & URL | Kode sukses |
+|---|---|---|
+| Read | `GET /books` | 200 |
+| Create | `POST /books` | 201 |
+| Update | `PUT /books/B002` | 200 |
+| Delete | `DELETE /books/B002` | 200 / 204 |
+
+<Flow animate title={"Satu request"} dir="row" steps={[{"t": "Aplikasi", "s": "GET /books", "c": "#3DDC84", "a": "request"}, {"t": "Server", "s": "baca data", "c": "#BA68C8", "a": "200 + JSON"}, {"t": "Aplikasi", "s": "ubah JSON → objek", "c": "#64B5F6"}]} />
+
+<Block kind="web">Sama dengan `await fetch('/books').then(r => r.json())`.</Block>
+
+<Kind kind="diff" at="c0 / c6" />
+
+## c0 Server latihan (json-server)
+
+Salin project Modul 5, buat branch `feature/modul-6-rest`. Di komputer (butuh Node.js), buat folder `server/` berisi `db.json`:
+
+<Commit hash="c0" msg="chore: server latihan" add={10}>
+
+```json title="server/db.json" ins={1-10}
+{
+  "books": [
+    {"id": "B001", "title": "Pemrograman Kotlin", "author": "Dewi Pratama", "category": "Pemrograman", "stock": 5},
+    {"id": "B002", "title": "Dasar Basis Data", "author": "Bima Nugraha", "category": "Basis Data", "stock": 3},
+    {"id": "B003", "title": "Algoritma dan Struktur Data", "author": "Alya Putri", "category": "Algoritma", "stock": 4},
+    {"id": "B004", "title": "Pengembangan Aplikasi Android", "author": "Raka Wibowo", "category": "Mobile", "stock": 2},
+    {"id": "B005", "title": "Pengantar Jaringan Komputer", "author": "Sinta Permata", "category": "Jaringan", "stock": 0},
+    {"id": "B006", "title": "Rekayasa Perangkat Lunak", "author": "Fajar Aditya", "category": "RPL", "stock": 7}
+  ]
+}
+```
+
+</Commit>
+
+```bash
+cd server
+npx json-server@0.17.4 db.json --port 3000
+```
+
+Buka `http://localhost:3000/books` di browser: harus tampil 6 buku. Gambar sampul opsional: taruh `server/public/covers/B001.jpg` dan seterusnya.
+
+<Kind kind="diff" at="c1 / c6" />
+
+## c1 Library & izin internet
+
+<Commit hash="c1" msg="build: retrofit, serialization, coil" add={9}>
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    // ⋯ plugin dari Modul 5
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.21"
+}
+dependencies {
+    // ⋯ dependensi dari Modul 5
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    implementation("com.squareup.retrofit2:converter-kotlinx-serialization:3.0.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("io.coil-kt.coil3:coil-compose:3.3.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
+}
+```
+
+</Commit>
+
+Versi di atas dipilih agar cocok dengan Kotlin 2.2.21. Versi plugin serialization **harus sama** dengan versi Kotlin.
+
+Tambahkan di `app/src/main/AndroidManifest.xml`, di atas `<application>`:
+
+```xml title="AndroidManifest.xml" ins={1}
+<uses-permission android:name="android.permission.INTERNET" />
+```
+
+Server latihan memakai `http` (bukan `https`). Izinkan **hanya di build debug** lewat file baru:
+
+```xml title="app/src/debug/AndroidManifest.xml" ins={1-4}
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>
+```
+
+<Block kind="mistake">Menaruh `usesCleartextTraffic` di manifest utama → aplikasi rilis ikut mengirim data tanpa enkripsi.</Block>
+
+<LinkCard title="Dokumentasi: Network security configuration" href="https://developer.android.com/privacy-and-security/security-config" />
+
+<Quiz items={[{"q": "Metode HTTP untuk menambah buku baru?", "o": ["GET", "POST", "PUT", "DELETE"], "a": 1, "e": "POST membuat data baru; PUT mengganti data yang sudah ada."}, {"q": "Dari emulator, localhost komputer diakses lewat…", "o": ["localhost", "127.0.0.1", "10.0.2.2", "0.0.0.0"], "a": 2, "e": "localhost di emulator menunjuk ke emulator itu sendiri."}]} />

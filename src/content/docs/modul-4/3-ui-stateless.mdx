@@ -1,0 +1,309 @@
+---
+title: 3 UI Stateless
+description: Ice Cream Sandwich (Android 4.0 · API 14). Commit c5–c8.
+sidebar:
+  order: 3
+  badge: c5–c8
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="ics" name="Ice Cream Sandwich" version="ANDROID 4.0 · API 14" part="Bagian 3" title="Refactor UI menjadi stateless" color="#B0BEC5" commits={['c5', 'c6', 'c7', 'c8']} note={'Roti–es–roti: View di luar, state di tengah (ViewModel). Lapisan dipisah, rasa tetap utuh.'} />
+
+<Goals learn={["Mengubah layar menjadi stateless", "Parameter masuk, callback keluar", "Layar Home & Favorites"]} need={[["2 ViewModel", "/modul-4/2-viewmodel/"]]} />
+
+<Kind kind="teori" />
+
+## Stateful vs stateless Composable
+
+Layar stateless seperti **fungsi murni**: input sama → tampilan sama. Keuntungannya tiga: bisa di-*preview* dengan data palsu, bisa diuji tanpa ViewModel, dan bisa dipakai ulang di tempat lain. Semua yang "mengingat" sesuatu dipindah ke ViewModel.
+
+<Flow title="BookListScreen stateless" dir="row" steps={[{"t": "Parameter masuk", "s": "books · searchQuery · favoriteIds", "c": "#FDD835"}, {"t": "BookListScreen", "s": "hanya menggambar", "c": "#3DDC84"}, {"t": "Callback keluar", "s": "onQueryChange · onBookClick · onToggleFavorite", "c": "#FFB74D"}]} />
+
+
+<Block kind="definisi">
+
+Composable **stateless** tidak menyimpan state sendiri: data masuk lewat parameter, aksi keluar lewat callback.
+
+</Block>
+
+| Modul 3 · rememberSaveable | Modul 4 · ViewModel |
+|---|---|
+| `var keyword by rememberSaveable { ... }` di dalam layar | `searchQuery` di LibraryUiState |
+| `books.filter { ... }` di dalam layar | `visibleBooks` dihitung UiState |
+| `onValueChange = { keyword = it }` | `onValueChange = onQueryChange` |
+
+<Block kind="mistake">Masih menyisakan `rememberSaveable` di BookListScreen → ada dua sumber kebenaran untuk query.</Block>
+
+<Block kind="mistake" title="Zona merah">Setelah c5, `LibraryNavGraph.kt` merah (*No value passed for parameter 'searchQuery'*). Normal: pemanggil lama dihapus di c9. **Jangan Run** sampai Checkpoint 4-B. Buka file yang **sudah ada**, jangan buat file kedua.</Block>
+
+<Kind kind="diff" at="c5 / c15" />
+
+## c5 BookListScreen stateless
+
+<Commit hash="0ebcd32" msg="refactor: BookListScreen stateless" add={29} rem={28}>
+
+```kotlin title="java/…/ui/BookListScreen.kt" ins={5,11,13,21,25,26,27,29,35,38,40,43,44,45,47,48,49,51,52,53,54,55,56}
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Stateless: state masuk sebagai parameter, aksi keluar sebagai callback. */
+@Composable
+fun BookListScreen(
+    books: List<Book>,
+    searchQuery: String,
+    favoriteIds: Set<String>,
+    onQueryChange: (String) -> Unit,
+    onBookClick: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Katalog Buku", style = MaterialTheme.typography.headlineSmall)
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onQueryChange,
+            label = { Text("Cari judul atau penulis") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("${books.size} buku ditemukan")
+        if (books.isEmpty()) {
+            Text("Tidak ada buku yang sesuai pencarian.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(items = books, key = { it.id }) { book ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(book.title, style = MaterialTheme.typography.titleMedium)
+                            Text("${book.author} | ${book.category} | stok: ${book.stock}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { onBookClick(book.id) }) { Text("Lihat Detail") }
+                                Button(onClick = { onToggleFavorite(book.id) }) {
+                                    Text(if (book.id in favoriteIds) "Hapus Favorit" else "Tambah Favorit")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+</Commit>
+
+Signature lama `(books, onBookClick)` → 6 parameter. `BookRow` privat dihapus; isi kartu langsung di `items { }`.
+
+<Kind kind="diff" at="c6 / c15" />
+
+## c6 BookDetailScreen + favorit
+
+<Commit hash="aebc6da" msg="refactor: BookDetailScreen + favorit" add={10} rem={2}>
+
+```kotlin title="java/…/ui/BookDetailScreen.kt" ins={18,20,26,36,37}
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.namaanda.perpustakaanmini.model.Book
+
+@Composable
+fun BookDetailScreen(
+    book: Book?,
+    isFavorite: Boolean,
+    onBack: () -> Unit,
+    onToggleFavorite: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Button(onClick = onBack) { Text("Kembali") }
+        if (book == null) {
+            Text("Buku tidak ditemukan")
+        } else {
+            Text("Detail Buku", style = MaterialTheme.typography.headlineSmall)
+            Text("ID: ${book.id}")
+            Text("Judul: ${book.title}")
+            Text("Penulis: ${book.author}")
+            Text("Kategori: ${book.category}")
+            Text("Stok: ${book.stock}")
+            Button(onClick = { onToggleFavorite(book.id) }) {
+                Text(if (isFavorite) "Hapus Favorit" else "Tambahkan ke Favorit")
+            }
+        }
+    }
+}
+```
+
+</Commit>
+
+Detail tidak mengambil data sendiri dan tidak mencari ViewModel.
+
+<Kind kind="diff" at="c7 / c15" />
+
+## c7 HomeScreen
+
+Beranda hanya menampilkan angka dari state dan dua callback untuk pindah tab. Buat di package **ui**, bukan navigation.
+
+<Commit hash="4f815a2" msg="feat: HomeScreen" add={37}>
+
+<Phone slot="preview" screen="custom" caption="Beranda">
+	<p class="txt" style="font-size:1rem"><b>Perpustakaan Mini</b></p>
+	<p class="txt">Total koleksi: 6 buku</p>
+	<p class="txt">Buku favorit: 0</p>
+	<span class="btn">Buka Katalog</span>
+	<span class="btn">Lihat Favorit</span>
+	<p class="txt muted">Data Modul 4 belum tersimpan secara permanen.</p>
+</Phone>
+
+```kotlin title="java/…/ui/HomeScreen.kt" ins={1-37}
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun HomeScreen(
+    totalBooks: Int,
+    totalFavorites: Int,
+    onOpenCatalog: () -> Unit,
+    onOpenFavorites: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Perpustakaan Mini", style = MaterialTheme.typography.headlineMedium)
+        Text("Total koleksi: $totalBooks buku")
+        Text("Buku favorit: $totalFavorites")
+        Button(onClick = onOpenCatalog, modifier = Modifier.fillMaxWidth()) {
+            Text("Buka Katalog")
+        }
+        Button(onClick = onOpenFavorites, modifier = Modifier.fillMaxWidth()) {
+            Text("Lihat Favorit")
+        }
+        Text("Data Modul 4 belum tersimpan secara permanen.")
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="diff" at="c8 / c15" />
+
+## c8 FavoritesScreen
+
+<Commit hash="f4720fe" msg="feat: FavoritesScreen" add={46}>
+
+<Phone slot="preview" screen="custom" caption="belum ada favorit">
+	<p class="txt" style="font-size:.9rem"><b>Buku Favorit</b></p>
+	<p class="txt muted">Belum ada buku favorit. Tambahkan dari Katalog.</p>
+</Phone>
+
+```kotlin title="java/…/ui/FavoritesScreen.kt" ins={1-50}
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.namaanda.perpustakaanmini.model.Book
+
+@Composable
+fun FavoritesScreen(
+    favoriteBooks: List<Book>,
+    onBookClick: (String) -> Unit,
+    onRemoveFavorite: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Buku Favorit", style = MaterialTheme.typography.headlineSmall)
+        if (favoriteBooks.isEmpty()) {
+            Text("Belum ada buku favorit. Tambahkan dari Katalog.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(favoriteBooks, key = { it.id }) { book ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(book.title, style = MaterialTheme.typography.titleMedium)
+                            Text("Penulis: ${book.author}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { onBookClick(book.id) }) { Text("Detail") }
+                                Button(onClick = { onRemoveFavorite(book.id) }) { Text("Hapus dari Favorit") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+</Commit>
+
+<Block kind="mistake" title="Koreksi modul">Berlaku c5–c8: potongan modul tanpa package/import dan indentasinya rusak saat disalin. Di sini ditulis lengkap.</Block>
+
+<LinkCard title="Dokumentasi: Where to hoist state" href="https://developer.android.com/develop/ui/compose/state-hoisting" />
+
+<Quiz items={[{"q": "Ciri Composable stateless adalah…", "o": ["Memakai rememberSaveable", "Data dari parameter, aksi lewat callback", "Memanggil ViewModel sendiri", "Tidak punya parameter"], "a": 1, "e": "Stateless mudah di-preview dan diuji."}, {"q": "Kenapa project merah setelah c5?", "o": ["Bug Android Studio", "Pemanggil lama (LibraryNavGraph) belum memakai signature baru", "Gradle rusak", "Package salah"], "a": 1, "e": "Normal; pemanggil lama dihapus di c9 dan diganti LibraryApp."}]} />

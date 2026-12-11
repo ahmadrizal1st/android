@@ -1,0 +1,29 @@
+---
+title: 6 Ringkasan
+description: 6 konsep Compose dalam 16 commit.
+sidebar:
+  order: 6
+---
+
+## 6 konsep Compose dalam 16 commit
+
+| Konsep | Commit | File | Baris kunci |
+|---|---|---|---|
+| Composable & layout | c1–c2 | ReviewComposeScreen.kt | `Column(Modifier.padding(16.dp)) { }` |
+| State | c3–c4 | StateDemoScreen.kt | `var keyword by rememberSaveable { mutableStateOf("") }` |
+| Model & data | c6–c7 | Book.kt · SampleBooks.kt | `data class Book(id, title, author, …)` |
+| Filter reaktif | c8 | BookListScreen.kt | `books.filter { it.title.contains(keyword, true) }` |
+| LazyColumn | c9 | BookListScreen.kt | `items(filteredBooks, key = { it.id })` |
+| Navigation | c11–c14 | LibraryNavGraph.kt | `navController.navigate("detail/$id")` |
+
+**Koreksi terhadap modul:** `statusBarsPadding` (edge-to-edge) · tanda kutip lurus di BookDetailScreen · file langsung dibuat di package `ui`.
+
+## 5 pertanyaan laporan
+
+1. Apa perbedaan memperbarui TextView di XML dibanding state pada Compose?
+2. Mengapa daftar memakai `key`?
+3. Mengapa yang dikirim antar-destination cukup ID?
+4. Siapa yang seharusnya memiliki NavController?
+5. Apa bukti GitHub bahwa Anda benar-benar mengerjakan fitur?
+
+**Artefak LMS:** link repository GitHub · laporan (PDF/DOCX) · screenshot hasil running · jawaban 5 pertanyaan.

@@ -1,0 +1,122 @@
+---
+title: 2 Data Resource Menu
+description: Froyo (Android 2.2 · API 8). Commit c1.
+sidebar:
+  order: 2
+  badge: c1
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="froyo" name="Froyo" version="ANDROID 2.2 · API 8" part="Bagian 2" title="Data resource menu" color="#AED581" commits={['c1']} note={'Froyo = frozen yogurt, disimpan beku. Data menu kita juga disimpan statis di resource.'} />
+
+<Goals learn={["Menyimpan data statis di string-array & integer-array", "Menjaga urutan array tetap sejajar"]} need={[["1 Konsep RecyclerView", "/modul-2/1-konsep/"]]} />
+
+<Kind kind="teori" />
+
+## string-array & integer-array
+
+Tiga array dibaca **berdasarkan indeks yang sama**. Indeks ke-0 dari `menu_name`, `menu_description`, dan `data_photo` digabung menjadi satu objek `Menu`. Karena itu jumlah dan urutan ketiganya wajib sejajar: satu baris berlebih menggeser semua pasangan setelahnya (kasus koreksi `data_photo`).
+
+<Flow title="Menggabungkan array per indeks" dir="row" steps={[{"t": "menu_name[i]", "s": "\"Rendang\"", "c": "#FDD835"}, {"t": "menu_description[i]", "s": "\"Hidangan daging…\"", "c": "#FDD835"}, {"t": "data_photo[i]", "s": "R.drawable.rendang", "c": "#FDD835", "a": "for (i in indices)"}, {"t": "Menu(...)", "s": "satu objek per indeks", "c": "#3DDC84"}]} />
+
+
+<Block kind="definisi">
+
+`string-array` menyimpan daftar teks; `integer-array` menyimpan daftar referensi resource (misalnya `@drawable/rendang`). Keduanya dibaca dari Kotlin.
+
+</Block>
+
+<Block kind="web">
+Seperti file `data.json` statis yang dibaca saat aplikasi mulai.
+
+```json
+[{ "name": "Rendang", "description": "...", "photo": "rendang.jpeg" }]
+```
+</Block>
+
+Ketiga array dibaca **sejajar per indeks**: indeks 0 → `Menu("Rendang", "Hidangan…", R.drawable.rendang)`.
+
+<Block kind="mistake">Jumlah item tiap array HARUS sama dan urutannya sejajar. Nama file drawable: huruf kecil, tanpa spasi atau tanda hubung.</Block>
+
+## c1 (A) Salin 8 foto ke res/drawable
+
+<Steps>
+
+1. Unduh kumpulan gambar dari tautan di modul.
+2. Salin semua file `.jpeg`, klik kanan **res/drawable** → Paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>).
+3. Pastikan namanya: `rendang`, `nasigoreng`, `sate`, `sotobanjar`, `gadogado`, `gudeg`, `rawon`, `ayambetutu`. Nama file = nama resource (tanpa ekstensi).
+
+</Steps>
+
+<Kind kind="diff" at="c1 / c11" />
+
+## c1 (B) Isi strings.xml
+
+<Commit hash="3ce0682" msg="feat: data resource menu" add={35}>
+
+```xml title="res/values/strings.xml" ins={3-14,15-24}
+<resources>
+    <string name="app_name">My Restaurant RecyclerView</string>
+    <string name="food_name">Nama Makanan</string>
+    <string name="description">Deskripsi</string>
+    <string-array name="menu_name">
+        <item>Rendang</item>
+        <item>Nasi Goreng</item>
+        <item>Sate</item>
+        <item>Soto Banjar</item>
+        <item>Gado-gado</item>
+        <item>Gudeg</item>
+        <item>Rawon</item>
+        <item>Ayam Betutu</item>
+    </string-array>
+    <string-array name="menu_description">
+        <item>Hidangan daging sapi empuk …</item>
+        <!-- ⋯ 8 deskripsi, urutan sejajar dengan nama (lihat Kode Lengkap) -->
+    </string-array>
+    <integer-array name="data_photo">
+        <item>@drawable/rendang</item>
+        <item>@drawable/nasigoreng</item>
+        <!-- ⋯ 8 item -->
+    </integer-array>
+</resources>
+```
+
+</Commit>
+
+## Koreksi modul: data_photo
+
+<Commit hash="436f45f" msg="fix: koreksi data_photo (KOREKSI modul)" rem={1}>
+
+<SplitDiff
+	file="res/values/strings.xml"
+	lang="xml"
+	beforeLabel="VERSI MODUL · L32–34"
+	afterLabel="SESUDAH · L32–33"
+	del="2"
+	before={`
+<item>@drawable/sotobanjar</item>
+<item>@drawable/nasigoreng</item>
+<item>@drawable/gadogado</item>`}
+	after={`
+<item>@drawable/sotobanjar</item>
+<item>@drawable/gadogado</item>`}
+/>
+
+</Commit>
+
+<Block kind="mistake" title="Koreksi modul">Di modul, `data_photo` berisi 9 item: `@drawable/nasigoreng` muncul dua kali, padahal nama & deskripsi hanya 8. Akibatnya foto bergeser mulai Gado-gado. Hapus baris ganda tersebut.</Block>
+
+<LinkCard title="Dokumentasi: String resources (string-array)" href="https://developer.android.com/guide/topics/resources/string-resource#StringArray" />
+<LinkCard title="Dokumentasi: More resource types (integer array)" href="https://developer.android.com/guide/topics/resources/more-resources#IntegerArray" />
+
+<Quiz items={[{"q": "data_photo punya 9 item, menu_name 8 item. Akibatnya?", "o": ["Item ke-9 diabaikan dan semua cocok", "Foto bergeser dari posisi baris ganda", "Build gagal", "Aplikasi crash"], "a": 1, "e": "Pasangan dibaca per indeks; satu baris berlebih menggeser semua foto setelahnya."}, {"q": "Isi integer-array data_photo adalah…", "o": ["File gambar", "Nama file String", "Referensi ID drawable", "URL"], "a": 2, "e": "@drawable/rendang menjadi ID Int yang dibaca dengan getResourceId."}]} />

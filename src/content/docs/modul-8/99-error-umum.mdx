@@ -1,0 +1,18 @@
+---
+title: Error Umum
+description: "Error yang sering muncul di Modul 8 Pengujian & Rilis."
+sidebar:
+  order: 90
+---
+
+Cocokkan pesan di panel **Build** atau **Logcat** dengan kolom pertama. Baca error **pertama** yang muncul.
+
+| Pesan / gejala | Penyebab | Perbaikan |
+|---|---|---|
+| `Module with the Main dispatcher had failed to initialize` | Dispatchers.setMain belum dipanggil | Set di @Before, resetMain di @After |
+| `Unresolved reference: UnconfinedTestDispatcher` | coroutines-test belum ada | Tambah testImplementation lalu Sync |
+| `No connected devices` | Emulator belum menyala | Jalankan emulator sebelum UI test |
+| `Could not find any node that satisfies` | Teks di test beda dengan di layar | Samakan teks atau pakai testTag |
+| `Keystore was tampered with, or password was incorrect` | Kata sandi keystore salah | Pakai kata sandi saat keystore dibuat |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Tanda tangan beda dengan yang terpasang | Uninstall versi debug dulu |
+| `Crash hanya di build release` | R8 membuang kode yang dipakai lewat refleksi | Baca Logcat, tambah aturan keep di proguard-rules.pro |

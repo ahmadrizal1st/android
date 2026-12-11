@@ -1,0 +1,55 @@
+---
+title: 9 Struktur Project
+description: Susunan folder akhir ProfileFeedbackApp setelah c11.
+sidebar:
+  order: 9
+---
+
+import { FileTree, LinkCard } from '@astrojs/starlight/components';
+
+Tampilan panel **Project** (mode *Android*) di Android Studio setelah commit terakhir. File yang ditandai **tebal** adalah file yang kamu buat atau ubah di modul ini.
+
+<FileTree>
+- app
+  - manifests
+    - [**AndroidManifest.xml**](/modul-1/10-kode-lengkap/#androidmanifestxml) daftar MainActivity + FormActivity
+  - kotlin+java
+    - com.namaanda.profilefeedbackapp
+      - [**MainActivity.kt**](/modul-1/10-kode-lengkap/#mainactivitykt) Toast, Explicit & Implicit Intent
+      - [**FormActivity.kt**](/modul-1/10-kode-lengkap/#formactivitykt) terima EXTRA_SENDER
+  - res
+    - drawable/
+    - layout
+      - [**activity_main.xml**](/modul-1/10-kode-lengkap/#activity_mainxml) LinearLayout vertikal
+      - [**activity_form.xml**](/modul-1/10-kode-lengkap/#activity_formxml) ConstraintLayout
+    - mipmap/
+    - values
+      - colors.xml
+      - [**strings.xml**](/modul-1/10-kode-lengkap/#stringsxml) semua teks UI
+      - themes/
+    - xml/
+- Gradle Scripts
+  - build.gradle.kts (Project)
+  - build.gradle.kts (Module :app)
+  - libs.versions.toml
+</FileTree>
+
+## Di disk (mode Project)
+
+<FileTree>
+- ProfileFeedbackApp
+  - app
+    - src
+      - main
+        - java/com/namaanda/profilefeedbackapp
+          - [MainActivity.kt](/modul-1/10-kode-lengkap/#mainactivitykt)
+          - [FormActivity.kt](/modul-1/10-kode-lengkap/#formactivitykt)
+        - res/
+        - [AndroidManifest.xml](/modul-1/10-kode-lengkap/#androidmanifestxml)
+    - build.gradle.kts
+  - gradle/libs.versions.toml
+  - build.gradle.kts
+  - settings.gradle.kts
+</FileTree>
+
+<LinkCard title="Dokumentasi: Projects overview" href="https://developer.android.com/studio/projects" />

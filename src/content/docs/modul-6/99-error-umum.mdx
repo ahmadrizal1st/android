@@ -1,0 +1,18 @@
+---
+title: Error Umum
+description: "Error yang sering muncul di Modul 6 REST API."
+sidebar:
+  order: 90
+---
+
+Cocokkan pesan di panel **Build** atau **Logcat** dengan kolom pertama. Baca error **pertama** yang muncul.
+
+| Pesan / gejala | Penyebab | Perbaikan |
+|---|---|---|
+| `CLEARTEXT communication to 10.0.2.2 not permitted` | http diblokir | Tambah usesCleartextTraffic di app/src/debug/AndroidManifest.xml |
+| `Failed to connect to /10.0.2.2:3000` | Server belum jalan | Jalankan json-server, cek port 3000 |
+| `SecurityException: Permission denied (missing INTERNET permission?)` | Izin belum ada | Tambah uses-permission INTERNET di manifest utama |
+| `Serializer for class 'BookDto' is not found` | Plugin serialization belum aktif | Tambah plugin dengan versi sama dengan Kotlin, lalu Sync |
+| `baseUrl must end in /` | BASE_URL tanpa garis miring | Akhiri dengan / |
+| `NetworkOnMainThreadException` | Request dipanggil di thread UI | Pakai fungsi suspend dari viewModelScope |
+| `Perangkat asli tidak bisa terhubung` | 10.0.2.2 hanya untuk emulator | Pakai IP komputer di Wi-Fi yang sama |

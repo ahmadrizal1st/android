@@ -1,0 +1,224 @@
+---
+title: 4 Navigation Compose
+description: Tiramisu (Android 13 · API 33). Commit c11–c14.
+sidebar:
+  order: 4
+  badge: c11–c14
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="tiramisu" name="Tiramisu" version="ANDROID 13 · API 33" part="Bagian 4" title="Navigation Compose" color="#D7CCC8" commits={['c11', 'c12', 'c13', 'c14']} note={'Tiramisu berarti "angkat aku". Navigation mengangkat pengguna dari katalog ke detail, lalu kembali.'} />
+
+<Goals learn={["NavHost, NavController, back stack", "Mengirim ID lewat route", "State hoisting untuk navigasi"]} need={[["3 LazyColumn", "/modul-3/3-lazycolumn/"], ["Modul 1: Intent", "/modul-1/4-toast-intent/"]]} />
+
+<Kind kind="teori" />
+
+## NavController, NavHost & destination
+
+NavHost bekerja seperti **router**: setiap destination punya alamat (route) dan fungsi yang menggambar layarnya. NavController menyimpan *back stack*: `navigate` menumpuk alamat baru, `popBackStack` membuang yang paling atas. Semua terjadi di dalam **satu Activity**, sehingga perpindahan lebih ringan daripada Intent antar-Activity.
+
+<Flow animate title="Back stack saat membuka detail" dir="row" steps={[{"t": "[books]", "s": "startDestination", "c": "#3DDC84", "a": "navigate(\"detail/B002\")"}, {"t": "[books, detail/B002]", "s": "detail di atas", "c": "#64B5F6", "a": "popBackStack()"}, {"t": "[books]", "s": "kembali ke katalog", "c": "#3DDC84"}]} />
+
+
+<Block kind="definisi">
+
+**NavHost** mendefinisikan graph layar (*destination*). **NavController** memindahkan pengguna antar destination dan mengelola *back stack*.
+
+</Block>
+
+<Block kind="web">
+Seperti React Router.
+
+```jsx
+<Routes>
+  <Route path="/books" element={<BookList />} />
+  <Route path="/detail/:bookId" element={<BookDetail />} />
+</Routes>
+```
+</Block>
+
+<Block kind="mistake">`rememberNavController()` dipanggil di setiap layar → tiap layar punya NavController sendiri dan navigasi tidak bekerja.</Block>
+
+| Modul 1 · Intent | Modul 3 · Navigation |
+|---|---|
+| `intent.putExtra("EXTRA_SENDER", nama)` + `startActivity(intent)` | `navController.navigate("detail/$id")` |
+| `intent.getStringExtra("EXTRA_SENDER")` | `entry.arguments?.getString("bookId")` |
+| `finish()` | `navController.popBackStack()` |
+
+Pindah antar layar Composable dalam **satu Activity**. Intent tidak digantikan: tetap dipakai untuk membuka Activity lain atau aplikasi eksternal.
+
+<Kind kind="diff" at="c11 / c15" />
+
+## c11 Dependency navigation-compose
+
+Buka **build.gradle.kts (Module :app)**, bukan file di root project. Tambah satu baris di dalam `dependencies { }`, lalu **Sync Now**.
+
+<Commit hash="bcddd40" msg="build: navigation-compose" add={1}>
+
+```kotlin title="app/build.gradle.kts" ins={3}
+dependencies {
+    implementation(libs.androidx.compose.material3)
+    implementation("androidx.navigation:navigation-compose:2.10.2")
+    testImplementation(libs.junit)
+    // ⋯
+}
+```
+
+</Commit>
+
+<Block kind="mistake">Menaruh `implementation(...)` di blok `plugins { }` atau `android { }`. Jika versi 2.10.2 gagal diunduh, pakai versi yang disarankan Android Studio (<kbd>Alt</kbd>+<kbd>Enter</kbd> pada baris).</Block>
+
+<Kind kind="teori" />
+
+## Kirim ID, bukan objek
+
+<Block kind="definisi">
+
+Route hanya membawa teks pendek. Layar tujuan mencari data lengkap berdasarkan ID dari sumber data.
+
+</Block>
+
+<Block kind="web">
+
+```js
+const { bookId } = useParams()
+const book = books.find(b => b.id === bookId)
+if (!book) return <p>Buku tidak ditemukan</p>
+```
+
+</Block>
+
+<Block kind="mistake">Mengirim seluruh objek lewat route string → panjang, rawan rusak, dan data bisa basi. Cukup ID.</Block>
+
+<Kind kind="diff" at="c12 / c15" />
+
+## c12 BookDetailScreen
+
+<Commit hash="a5e6e30" msg="feat: BookDetailScreen" add={33}>
+
+<Phone slot="preview" screen="custom" caption="detail/B002">
+	<p class="txt" style="color:#2e7d32">Kembali ke daftar</p>
+	<p class="txt" style="font-size:.95rem"><b>Detail Buku</b></p>
+	<p class="txt">ID: B002</p><p class="txt">Judul: Dasar Basis Data</p><p class="txt">Penulis: Bima Nugraha</p><p class="txt">Kategori: Basis Data</p><p class="txt">Stok: 3</p>
+</Phone>
+
+```kotlin title="java/…/ui/BookDetailScreen.kt" ins={1-23}
+package com.namaanda.perpustakaanmini.ui
+
+// ⋯ import (lengkapi dengan Alt+Enter)
+@Composable
+fun BookDetailScreen(book: Book?, onBack: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        TextButton(onClick = onBack) { Text("Kembali ke daftar") }
+        if (book == null) {
+            Text("Buku tidak ditemukan")
+        } else {
+            Text("Detail Buku", style = MaterialTheme.typography.headlineSmall)
+            Text("ID: ${book.id}")
+            Text("Judul: ${book.title}")
+            Text("Penulis: ${book.author}")
+            Text("Kategori: ${book.category}")
+            Text("Stok: ${book.stock}")
+        }
+    }
+}
+```
+
+</Commit>
+
+<Block kind="mistake" title="Koreksi modul">Kode modul memakai tanda kutip miring “ ” sehingga muncul error *Unexpected character* bila disalin. Pakai tanda kutip lurus `"`.</Block>
+
+<Kind kind="teori" />
+
+## Siapa pemilik NavController? (state hoisting)
+
+<Flow title="State hoisting" dir="col" steps={[{"t": "LibraryNavGraph", "s": "memegang NavController", "c": "#BA68C8", "a": "callback turun"}, {"t": "BookListScreen", "s": "onBookClick(id)", "c": "#3DDC84", "a": "event naik"}, {"t": "navController.navigate", "s": "\"detail/$id\"", "c": "#BA68C8"}]} caption={"Layar tidak tahu cara pindah halaman; ia hanya melapor \"buku ini diklik\"."} />
+
+
+<Block kind="definisi">
+
+NavController dibuat **sekali** di level graph. Layar hanya menerima callback (`onBookClick`, `onBack`); pola ini disebut *state hoisting*.
+
+</Block>
+
+<Block kind="mistake">Mengoper `navController` ke dalam BookListScreen → layar sulit di-preview dan diuji.</Block>
+
+<Kind kind="diff" at="c13 / c15" />
+
+## c13 LibraryNavGraph
+
+<Commit hash="b7f564a" msg="feat: LibraryNavGraph" add={34}>
+
+```kotlin title="java/…/navigation/LibraryNavGraph.kt" ins={1-34}
+package com.namaanda.perpustakaanmini.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.namaanda.perpustakaanmini.data.sampleBooks
+import com.namaanda.perpustakaanmini.ui.BookDetailScreen
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+
+@Composable
+fun LibraryNavGraph() {
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = "books") {
+        composable("books") {
+            BookListScreen(
+                books = sampleBooks,
+                onBookClick = { id -> navController.navigate("detail/$id") }
+            )
+        }
+        composable(
+            route = "detail/{bookId}",
+            arguments = listOf(navArgument("bookId") {
+                type = NavType.StringType
+            })
+        ) { entry ->
+            val id = entry.arguments?.getString("bookId")
+            val book = sampleBooks.firstOrNull { it.id == id }
+            BookDetailScreen(book, onBack = { navController.popBackStack() })
+        }
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="diff" at="c14 / c15" />
+
+## c14 Pasang navigasi
+
+<Commit hash="253055a" msg="feat: pasang navigasi" add={2} rem={3}>
+
+```kotlin title="java/…/MainActivity.kt" ins={3,5} del={1-2,4}
+import com.namaanda.perpustakaanmini.data.sampleBooks
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+import com.namaanda.perpustakaanmini.navigation.LibraryNavGraph
+        setContent { MaterialTheme { BookListScreen(books = sampleBooks, onBookClick = {}) } }
+        setContent { MaterialTheme { LibraryNavGraph() } }
+```
+
+</Commit>
+
+MainActivity tetap satu Activity; perpindahan layar diurus NavHost.
+
+<LinkCard title="Dokumentasi: Navigation with Compose" href="https://developer.android.com/develop/ui/compose/navigation" />
+<LinkCard title="Dokumentasi: State hoisting" href="https://developer.android.com/develop/ui/compose/state-hoisting" />
+
+<Quiz items={[{"q": "Yang dikirim lewat route ke layar detail sebaiknya…", "o": ["Seluruh objek Book", "ID buku", "Judul buku", "JSON"], "a": 1, "e": "Route membawa teks pendek; layar tujuan mencari data dari sumber."}, {"q": "rememberNavController() dipanggil di…", "o": ["Setiap layar", "Sekali di level graph", "Di dalam BookRow", "Di MainActivity dan tiap layar"], "a": 1, "e": "Satu NavController untuk seluruh graph; layar hanya menerima callback."}]} />

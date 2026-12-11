@@ -1,0 +1,132 @@
+---
+// Search bawaan Starlight + saran awal (kata kunci & daftar halaman) yang tampil
+// selama kolom pencarian masih kosong. Pagefind sendiri tidak menampilkan apa-apa sebelum diketik.
+import Default from '@astrojs/starlight/components/Search.astro';
+
+type Entry = { type: string; label: string; href?: string; entries?: Entry[] };
+const groups = (Astro.locals.starlightRoute.sidebar as Entry[])
+	.filter((g) => g.type === 'group')
+	.map((g) => ({ label: g.label, links: (g.entries ?? []).filter((e) => e.type === 'link') }));
+
+const keywords = ['Activity', 'Lifecycle', 'LinearLayout', 'ConstraintLayout', 'Toast', 'Intent', 'putExtra', 'strings.xml', 'lint', 'minSdk'];
+---
+
+<Default {...Astro.props} />
+
+<template id="search-suggest-tpl">
+	<div class="search-suggest">
+		<p class="ss-title">Kata kunci populer</p>
+		<div class="ss-chips">
+			{keywords.map((k) => <button type="button" data-q={k}>{k}</button>)}
+		</div>
+		{
+			groups.map((g) => (
+				<>
+					<p class="ss-title">{g.label}</p>
+					<ul class="ss-links">
+						{g.links.map((l) => (
+							<li>
+								<a href={l.href}>{l.label}</a>
+							</li>
+						))}
+					</ul>
+				</>
+			))
+		}
+	</div>
+</template>
+
+<script>
+	// "/" membuka pencarian (seperti GitHub), kecuali sedang mengetik di input
+	addEventListener('keydown', (e) => {
+		const t = e.target as HTMLElement;
+		if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName)) return;
+		const btn = document.querySelector<HTMLButtonElement>('site-search button[data-open-modal]');
+		if (!btn) return;
+		e.preventDefault();
+		btn.click();
+	});
+
+	// Pagefind UI dimuat lazy saat dialog dibuka, jadi tunggu input-nya muncul dulu.
+	const tpl = document.getElementById('search-suggest-tpl') as HTMLTemplateElement | null;
+	const host = document.getElementById('starlight__search');
+	if (tpl && host) {
+		const box = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+		host.after(box);
+		const sync = (input: HTMLInputElement) => (box.hidden = input.value.trim() !== '');
+		const attach = () => {
+			const input = host.querySelector<HTMLInputElement>('.pagefind-ui__search-input');
+			if (!input) return false;
+			input.addEventListener('input', () => sync(input));
+			box.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) =>
+				b.addEventListener('click', () => {
+					input.value = b.dataset.q!;
+					input.dispatchEvent(new Event('input', { bubbles: true }));
+					input.focus();
+				}),
+			);
+			sync(input);
+			return true;
+		};
+		if (!attach()) {
+			const mo = new MutationObserver(() => attach() && mo.disconnect());
+			mo.observe(host, { childList: true, subtree: true });
+		}
+	}
+</script>
+
+<style is:global>
+	.search-suggest {
+		padding: 0 1rem 1rem;
+	}
+	.search-suggest[hidden] {
+		display: none;
+	}
+	.ss-title {
+		margin: 1rem 0 0.5rem;
+		font-size: 0.72rem;
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-3);
+	}
+	.ss-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.ss-chips button {
+		padding: 0.25rem 0.7rem;
+		border: 1px solid var(--sl-color-gray-5);
+		background: var(--sl-color-black);
+		color: var(--sl-color-gray-2);
+		font: 0.8rem var(--__sl-font-mono);
+		cursor: pointer;
+	}
+	.ss-chips button:hover {
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-accent);
+	}
+	.ss-links {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+		gap: 0.25rem;
+	}
+	.ss-links a {
+		display: block;
+		padding: 0.45rem 0.7rem;
+		background: var(--sl-color-black);
+		color: var(--sl-color-gray-2);
+		text-decoration: none;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.ss-links a:hover {
+		color: var(--sl-color-text-invert);
+		background: var(--sl-color-text-accent);
+	}
+</style>

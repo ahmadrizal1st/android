@@ -1,0 +1,57 @@
+---
+// Tabel shortcut untuk ketiga OS sekaligus; kolom OS pembaca ditandai.
+import Kbd from './Kbd.astro';
+
+interface Row {
+	act: string;
+	win: string;
+	mac: string;
+	linux?: string;
+}
+interface Props {
+	rows: Row[];
+}
+const { rows } = Astro.props;
+---
+
+<table class="shortcuts">
+	<thead>
+		<tr><th>Aksi</th><th data-os="win">Windows</th><th data-os="linux">Linux</th><th data-os="mac">macOS</th></tr>
+	</thead>
+	<tbody>
+		{
+			rows.map((r) => (
+				<tr>
+					<td>{r.act}</td>
+					<td data-os="win"><Kbd win={r.win} mac={r.win} linux={r.win} /></td>
+					<td data-os="linux"><Kbd win={r.linux ?? r.win} mac={r.linux ?? r.win} linux={r.linux ?? r.win} /></td>
+					<td data-os="mac"><Kbd win={r.mac} mac={r.mac} linux={r.mac} /></td>
+				</tr>
+			))
+		}
+	</tbody>
+</table>
+
+<style>
+	/* Starlight membuang padding tepi sel; tanpa ini tombol mepet ke tepi kolom yang ditandai */
+	.shortcuts th,
+	.shortcuts td {
+		padding: 0.6rem 1rem !important;
+	}
+	/* lebar sama untuk kedua tabel; di layar sempit tetap bisa di-scroll seperti bawaan */
+	@media (min-width: 50rem) {
+		table.shortcuts {
+			display: table;
+			width: 100%;
+			table-layout: fixed;
+		}
+		.shortcuts th:first-child {
+			width: 34%;
+		}
+	}
+	:global(html[data-os='win']) .shortcuts [data-os='win'],
+	:global(html[data-os='linux']) .shortcuts [data-os='linux'],
+	:global(html[data-os='mac']) .shortcuts [data-os='mac'] {
+		background: color-mix(in srgb, var(--sl-color-accent) 12%, transparent);
+	}
+</style>

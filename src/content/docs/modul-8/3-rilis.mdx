@@ -1,0 +1,94 @@
+---
+title: 3 Rilis Aplikasi
+description: "Ikon, versi, signing, dan APK/AAB."
+sidebar:
+  order: 3
+  badge: c4–c6
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Commit from '../../../components/Commit.astro';
+import Flow from '../../../components/Flow.astro';
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="cinnamon" name="Cinnamon Bun" version="ANDROID 17 · API 37" part="Bagian 3" title="Rilis" color="#3DDC84" commits={["c4", "c5", "c6"]} note={"Roti selesai dipanggang: dihias, dibungkus, lalu dibagikan."} />
+
+<Goals learn={["Mengganti ikon", "Mengatur versi dan R8", "Menandatangani APK/AAB"]} need={[["2 UI test", "/modul-8/2-ui-test/"]]} />
+
+<Kind kind="diff" at="c4 / c6" />
+
+## c4 Ikon aplikasi
+
+<Steps>
+
+1. Klik kanan `res` → **New → Image Asset** → *Launcher Icons (Adaptive and Legacy)*.
+2. Pilih gambar untuk foreground, atur warna background, **Finish**.
+3. Ubah nama aplikasi di `strings.xml` (`app_name`).
+
+</Steps>
+
+<Kind kind="diff" at="c5 / c6" />
+
+## c5 Versi & R8
+
+<Commit hash="c5" msg="build: konfigurasi release" add={5}>
+
+```kotlin title="app/build.gradle.kts"
+android {
+    defaultConfig {
+        // ⋯
+        versionCode = 1        // naik setiap rilis
+        versionName = "1.0"    // yang dilihat pengguna
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+}
+```
+
+</Commit>
+
+**R8** membuang kode yang tidak dipakai dan memendekkan nama. Bentuk blok `buildTypes` bisa sedikit berbeda antar versi Android Gradle Plugin; ikuti template project-mu.
+
+<Block kind="mistake">Hanya menguji build debug. R8 bisa membuat build release crash, jadi pasang dan coba APK release sebelum dibagikan.</Block>
+
+<Kind kind="teori" />
+
+## Mengapa harus ditandatangani?
+
+Android hanya memasang aplikasi yang ditandatangani. Pembaruan harus memakai **kunci yang sama**, sehingga orang lain tidak bisa menimpa aplikasimu.
+
+| Format | Untuk apa |
+|---|---|
+| **APK** | dipasang langsung di HP |
+| **AAB** | diunggah ke Play Store, yang lalu membuat APK |
+
+<Kind kind="diff" at="c6 / c6" />
+
+## c6 Signed APK
+
+<Steps>
+
+1. **Build → Generate Signed App Bundle / APK** → pilih **APK**.
+2. **Create new** keystore, simpan **di luar** folder project, isi kata sandi dan alias.
+3. Pilih varian **release** → Create.
+4. Pasang `app-release.apk` di HP atau emulator, uji ulang.
+
+</Steps>
+
+<Block kind="mistake">Keystore atau kata sandinya masuk Git → siapa pun bisa menandatangani atas namamu. Keystore hilang → tidak bisa merilis pembaruan. Cadangkan di tempat aman.</Block>
+
+<Block kind="tip">Server latihan (`http://10.0.2.2`) tidak jalan di build release karena izin cleartext hanya ada di debug. Untuk rilis, pakai server `https`.</Block>
+
+<LinkCard title="Dokumentasi: Sign your app" href="https://developer.android.com/studio/publish/app-signing" />
+<LinkCard title="Dokumentasi: Shrink with R8" href="https://developer.android.com/build/shrink-code" />
+
+<Quiz items={[{"q": "versionCode harus…", "o": ["Sama selamanya", "Naik di setiap rilis", "Berupa teks", "Dihapus"], "a": 1, "e": "Sistem memakainya untuk mengenali versi yang lebih baru."}, {"q": "Format untuk dipasang langsung di HP?", "o": ["AAB", "APK", "JAR", "KT"], "a": 1, "e": "AAB diproses Play Store menjadi APK."}]} />

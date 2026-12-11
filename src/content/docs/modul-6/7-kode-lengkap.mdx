@@ -1,0 +1,559 @@
+---
+title: 7 Kode Lengkap
+description: "File yang berubah di Modul 6."
+sidebar:
+  order: 7
+---
+
+Hanya file yang berubah. File lain sama dengan [Kode Lengkap Modul 5](/modul-5/8-kode-lengkap/).
+
+## server/db.json
+
+```json title="server/db.json"
+{
+  "books": [
+    {"id": "B001", "title": "Pemrograman Kotlin", "author": "Dewi Pratama", "category": "Pemrograman", "stock": 5},
+    {"id": "B002", "title": "Dasar Basis Data", "author": "Bima Nugraha", "category": "Basis Data", "stock": 3},
+    {"id": "B003", "title": "Algoritma dan Struktur Data", "author": "Alya Putri", "category": "Algoritma", "stock": 4},
+    {"id": "B004", "title": "Pengembangan Aplikasi Android", "author": "Raka Wibowo", "category": "Mobile", "stock": 2},
+    {"id": "B005", "title": "Pengantar Jaringan Komputer", "author": "Sinta Permata", "category": "Jaringan", "stock": 0},
+    {"id": "B006", "title": "Rekayasa Perangkat Lunak", "author": "Fajar Aditya", "category": "RPL", "stock": 7}
+  ]
+}
+```
+
+## app/build.gradle.kts
+
+```kotlin title="app/build.gradle.kts"
+plugins {
+    // ⋯ plugin dari Modul 5
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.2.21"
+}
+dependencies {
+    // ⋯ dependensi dari Modul 5
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    implementation("com.squareup.retrofit2:converter-kotlinx-serialization:3.0.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+    implementation("io.coil-kt.coil3:coil-compose:3.3.0")
+    implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
+}
+```
+
+## debug/AndroidManifest.xml
+
+```xml title="debug/AndroidManifest.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>
+```
+
+## data/remote/BookDto.kt
+
+```kotlin title="data/remote/BookDto.kt"
+package com.namaanda.perpustakaanmini.data.remote
+
+import com.namaanda.perpustakaanmini.data.local.BookEntity
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class BookDto(
+    val id: String,
+    val title: String,
+    val author: String,
+    val category: String,
+    val stock: Int
+)
+
+fun BookDto.toEntity() = BookEntity(id, title, author, category, stock)
+```
+
+## data/remote/BookApi.kt
+
+```kotlin title="data/remote/BookApi.kt"
+package com.namaanda.perpustakaanmini.data.remote
+
+import retrofit2.http.Body
+import retrofit2.http.DELETE
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+interface BookApi {
+    @GET("books")
+    suspend fun getBooks(): List<BookDto>
+
+    @POST("books")
+    suspend fun create(@Body book: BookDto): BookDto
+
+    @PUT("books/{id}")
+    suspend fun update(@Path("id") id: String, @Body book: BookDto): BookDto
+
+    @DELETE("books/{id}")
+    suspend fun delete(@Path("id") id: String)
+}
+```
+
+## data/remote/Network.kt
+
+```kotlin title="data/remote/Network.kt"
+package com.namaanda.perpustakaanmini.data.remote
+
+import kotlinx.serialization.json.Json
+import okhttp3.MediaType.Companion.toMediaType
+import retrofit2.Retrofit
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+
+object Network {
+    // 10.0.2.2 = localhost komputer, dilihat dari emulator
+    const val BASE_URL = "http://10.0.2.2:3000/"
+
+    private val json = Json { ignoreUnknownKeys = true }
+
+    val bookApi: BookApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(BookApi::class.java)
+    }
+}
+```
+
+## data/local/BookDao.kt
+
+```kotlin title="data/local/BookDao.kt"
+package com.namaanda.perpustakaanmini.data.local
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface BookDao {
+    @Query("SELECT * FROM books ORDER BY title COLLATE NOCASE ASC")
+    fun observeAll(): Flow<List<BookEntity>>
+
+    @Query("SELECT * FROM books WHERE id = :bookId LIMIT 1")
+    suspend fun findById(bookId: String): BookEntity?
+
+    @Query("SELECT COUNT(*) FROM books")
+    suspend fun countBooks(): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(book: BookEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(books: List<BookEntity>)
+
+    @Update
+    suspend fun update(book: BookEntity)
+
+    @Delete
+    suspend fun delete(book: BookEntity)
+
+    @Query("DELETE FROM books")
+    suspend fun deleteAll()
+
+    // satu transaksi: layar tidak sempat melihat tabel kosong
+    @Transaction
+    suspend fun replaceAll(books: List<BookEntity>) {
+        val favorites = books.filter { findById(it.id)?.isFavorite == true }.map { it.id }.toSet()
+        deleteAll()
+        insertAll(books.map { it.copy(isFavorite = it.id in favorites) })
+    }
+}
+```
+
+## data/BookRepository.kt
+
+```kotlin title="data/BookRepository.kt"
+package com.namaanda.perpustakaanmini.data
+
+import com.namaanda.perpustakaanmini.data.local.BookDao
+import com.namaanda.perpustakaanmini.data.local.BookEntity
+import com.namaanda.perpustakaanmini.data.local.toEntity
+import com.namaanda.perpustakaanmini.data.remote.BookApi
+import com.namaanda.perpustakaanmini.data.remote.BookDto
+import com.namaanda.perpustakaanmini.data.remote.toEntity
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.Flow
+
+/** Server sumber kebenaran, Room cache yang dibaca layar. */
+class BookRepository(private val dao: BookDao, private val api: BookApi) {
+    val books: Flow<List<BookEntity>> = dao.observeAll()
+
+    suspend fun refresh() {
+        dao.replaceAll(api.getBooks().map { it.toEntity() })
+    }
+
+    suspend fun save(book: Book) {
+        val dto = BookDto(book.id, book.title, book.author, book.category, book.stock)
+        val old = dao.findById(book.id)
+        if (old == null) {
+            dao.insert(api.create(dto).toEntity())
+        } else {
+            api.update(book.id, dto)
+            dao.update(book.toEntity(old.isFavorite))
+        }
+    }
+
+    suspend fun delete(bookId: String) {
+        api.delete(bookId)
+        dao.findById(bookId)?.let { dao.delete(it) }
+    }
+
+    suspend fun toggleFavorite(bookId: String) {
+        dao.findById(bookId)?.let {
+            dao.update(it.copy(isFavorite = !it.isFavorite))
+        }
+    }
+}
+```
+
+## viewmodel/LibraryUiState.kt
+
+```kotlin title="viewmodel/LibraryUiState.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Satu representasi state yang diperlukan antarmuka. */
+data class LibraryUiState(
+    val books: List<Book> = emptyList(),
+    val searchQuery: String = "",
+    val favoriteIds: Set<String> = emptySet(),
+    val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
+    val errorMessage: String? = null
+) {
+    val visibleBooks: List<Book>
+        get() = books.filter { book ->
+            book.title.contains(searchQuery, ignoreCase = true) ||
+                book.author.contains(searchQuery, ignoreCase = true)
+        }
+
+    val favoriteBooks: List<Book>
+        get() = books.filter { it.id in favoriteIds }
+}
+```
+
+## viewmodel/LibraryViewModel.kt
+
+```kotlin title="viewmodel/LibraryViewModel.kt"
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.local.toBook
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import retrofit2.HttpException
+import java.io.IOException
+
+class LibraryViewModel(private val repository: BookRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(LibraryUiState())
+    val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    init {
+        refresh()
+        viewModelScope.launch {
+            repository.books.collect { entities ->
+                _uiState.update { previous ->
+                    previous.copy(
+                        books = entities.map { it.toBook() },
+                        favoriteIds = entities.filter { it.isFavorite }
+                            .map { it.id }.toSet(),
+                        isLoading = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun refresh() = remote { repository.refresh() }
+    fun saveBook(book: Book) = remote { repository.save(book) }
+    fun deleteBook(id: String) = remote { repository.delete(id) }
+    fun toggleFavorite(id: String) { viewModelScope.launch { repository.toggleFavorite(id) } }
+
+    private fun remote(block: suspend () -> Unit) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+            val error = try {
+                block()
+                null
+            } catch (e: IOException) {
+                "Tidak bisa terhubung ke server."
+            } catch (e: HttpException) {
+                "Server menolak permintaan (${e.code()})."
+            }
+            _uiState.update { it.copy(isRefreshing = false, errorMessage = error) }
+        }
+    }
+}
+```
+
+## ui/BookListScreen.kt
+
+```kotlin title="ui/BookListScreen.kt"
+package com.namaanda.perpustakaanmini.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.namaanda.perpustakaanmini.data.remote.Network
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Stateless: state masuk sebagai parameter, aksi keluar sebagai callback. */
+@Composable
+fun BookListScreen(
+    books: List<Book>,
+    searchQuery: String,
+    favoriteIds: Set<String>,
+    onQueryChange: (String) -> Unit,
+    onBookClick: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+    onAddBook: () -> Unit,
+    isRefreshing: Boolean,
+    errorMessage: String?,
+    onRetry: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Katalog Buku", style = MaterialTheme.typography.headlineSmall)
+        Button(onClick = onAddBook) { Text("+ Tambah Buku") }
+        if (isRefreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (errorMessage != null) {
+            Text(errorMessage, color = MaterialTheme.colorScheme.error)
+            Button(onClick = onRetry) { Text("Coba lagi") }
+        }
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = onQueryChange,
+            label = { Text("Cari judul atau penulis") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("${books.size} buku ditemukan")
+        if (books.isEmpty()) {
+            Text("Belum ada buku atau hasil pencarian kosong.")
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(items = books, key = { it.id }) { book ->
+                    Card(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp)) {
+                            AsyncImage(
+                                model = "${Network.BASE_URL}covers/${book.id}.jpg",
+                                contentDescription = "Sampul ${book.title}",
+                                modifier = Modifier.fillMaxWidth().height(120.dp),
+                                contentScale = ContentScale.Crop
+                            )
+                            Text(book.title, style = MaterialTheme.typography.titleMedium)
+                            Text("${book.author} | ${book.category} | stok: ${book.stock}")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(onClick = { onBookClick(book.id) }) { Text("Detail / Edit") }
+                                Button(onClick = { onToggleFavorite(book.id) }) {
+                                    Text(if (book.id in favoriteIds) "Hapus Favorit" else "Tambah Favorit")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+```
+
+## navigation/LibraryApp.kt
+
+```kotlin title="navigation/LibraryApp.kt"
+package com.namaanda.perpustakaanmini.navigation
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.local.LibraryDatabase
+import com.namaanda.perpustakaanmini.data.remote.Network
+import com.namaanda.perpustakaanmini.ui.BookDetailScreen
+import com.namaanda.perpustakaanmini.ui.BookFormScreen
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+import com.namaanda.perpustakaanmini.ui.FavoritesScreen
+import com.namaanda.perpustakaanmini.ui.HomeScreen
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModel
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModelFactory
+
+private const val HOME = "home"
+private const val CATALOG = "catalog"
+private const val FAVORITES = "favorites"
+private const val DETAIL = "detail/{bookId}"
+private const val FORM = "form?bookId={bookId}"
+
+private data class MainTab(val route: String, val label: String, val marker: String)
+
+private val mainTabs = listOf(
+    MainTab(HOME, "Beranda", "B"),
+    MainTab(CATALOG, "Katalog", "K"),
+    MainTab(FAVORITES, "Favorit", "F")
+)
+
+@Composable
+fun LibraryApp() {
+    val appContext = LocalContext.current.applicationContext
+    val repository = remember(appContext) {
+        BookRepository(LibraryDatabase.getInstance(appContext).bookDao(), Network.bookApi)
+    }
+    val vm: LibraryViewModel = viewModel(factory = LibraryViewModelFactory(repository))
+    val state by vm.uiState.collectAsStateWithLifecycle()
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+
+    fun navigateToTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(bottomBar = {
+        if (mainTabs.any { it.route == currentRoute }) {
+            NavigationBar {
+                mainTabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = currentRoute == tab.route,
+                        onClick = { navigateToTab(tab.route) },
+                        icon = { Text(tab.marker) },
+                        label = { Text(tab.label) }
+                    )
+                }
+            }
+        }
+    }) { innerPadding ->
+        NavHost(
+            navController = navController,
+            startDestination = HOME,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(HOME) {
+                HomeScreen(
+                    totalBooks = state.books.size,
+                    totalFavorites = state.favoriteBooks.size,
+                    onOpenCatalog = { navigateToTab(CATALOG) },
+                    onAddBook = { navController.navigate("form") },
+                    onSeedDemo = vm::refresh
+                )
+            }
+            composable(CATALOG) {
+                BookListScreen(
+                    books = state.visibleBooks,
+                    searchQuery = state.searchQuery,
+                    favoriteIds = state.favoriteIds,
+                    onQueryChange = vm::updateSearchQuery,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onToggleFavorite = vm::toggleFavorite,
+                    onAddBook = { navController.navigate("form") },
+                    isRefreshing = state.isRefreshing,
+                    errorMessage = state.errorMessage,
+                    onRetry = vm::refresh
+                )
+            }
+            composable(FAVORITES) {
+                FavoritesScreen(
+                    favoriteBooks = state.favoriteBooks,
+                    onBookClick = { id -> navController.navigate("detail/$id") },
+                    onRemoveFavorite = vm::toggleFavorite
+                )
+            }
+            composable(
+                route = DETAIL,
+                arguments = listOf(navArgument("bookId") { type = NavType.StringType })
+            ) { entry ->
+                val id = entry.arguments?.getString("bookId")
+                val book = state.books.firstOrNull { it.id == id }
+                BookDetailScreen(
+                    book = book,
+                    isFavorite = book != null && book.id in state.favoriteIds,
+                    onBack = { navController.popBackStack() },
+                    onEdit = { navController.navigate("form?bookId=$it") },
+                    onDelete = { vm.deleteBook(it); navController.popBackStack() },
+                    onToggleFavorite = vm::toggleFavorite
+                )
+            }
+            composable(
+                route = FORM,
+                arguments = listOf(navArgument("bookId") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                })
+            ) { entry ->
+                val bookId = entry.arguments?.getString("bookId").orEmpty()
+                val selected = state.books.firstOrNull { it.id == bookId }
+                if (bookId.isNotEmpty() && selected == null) {
+                    Text(if (state.isLoading) "Memuat buku..." else "Buku tidak ditemukan")
+                } else {
+                    BookFormScreen(
+                        book = selected,
+                        onSave = { vm.saveBook(it); navController.popBackStack() },
+                        onCancel = { navController.popBackStack() }
+                    )
+                }
+            }
+        }
+    }
+}
+```

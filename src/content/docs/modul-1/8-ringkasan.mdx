@@ -1,0 +1,37 @@
+---
+title: 8 Ringkasan
+description: 6 konsep dalam 12 commit.
+sidebar:
+  order: 8
+---
+
+## 6 konsep dalam 12 commit
+
+Simpan baris kunci ini sebagai cheat sheet saat mengerjakan tugas.
+
+| Konsep | Commit | File | Baris kunci |
+|---|---|---|---|
+| Activity & Manifest | c0, c9 | AndroidManifest.xml | `<activity android:name=".FormActivity" />` |
+| LinearLayout | c1 – c3 | activity_main.xml | `android:orientation="vertical"` |
+| String resource & Lint | c4 – c5 | strings.xml | `android:text="@string/show_toast"` |
+| Toast | c6 | MainActivity.kt | `Toast.makeText(...).show()` |
+| Explicit Intent | c7, c10 | MainActivity.kt · FormActivity.kt | `putExtra(...)` / `getStringExtra(...)` |
+| Implicit Intent | c8 | MainActivity.kt | `Intent(Intent.ACTION_VIEW, url.toUri())` |
+| ConstraintLayout | c9 | activity_form.xml | `app:layout_constraintTop_toBottomOf="…"` |
+
+## Released: v1.0
+
+Setelah modul ini kamu:
+
+- [x] Bisa menjelaskan Activity dan urutan lifecycle-nya
+- [x] Bisa menyusun layout dengan LinearLayout & ConstraintLayout
+- [x] Memakai string resource dan membersihkan warning lint
+- [x] Menampilkan Toast dan memvalidasi input
+- [x] Berpindah halaman + kirim data dengan Explicit Intent
+- [x] Membuka aplikasi lain dengan Implicit Intent
+
+Siap mengerjakan branch `tugas/pendaftaran-acara`!
+
+---
+
+<small>The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the Creative Commons 3.0 Attribution License. Nama versi Android & dessert adalah nama kode milik Google. Materi: Modul 1, John Doe.</small>

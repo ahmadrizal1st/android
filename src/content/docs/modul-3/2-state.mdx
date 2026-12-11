@@ -1,0 +1,249 @@
+---
+title: 2 State & Input Reaktif
+description: Red Velvet Cake (Android 11 · API 30). Commit c3–c5 + Tugas A.
+sidebar:
+  order: 2
+  badge: c3–c5
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="redvelvet" name="Red Velvet Cake" version="ANDROID 11 · API 30" part="Bagian 2" title="State & input reaktif" color="#E57373" commits={['c3', 'c4', 'c5', 'ta1']} note={'Lapisan red velvet terlihat saat kue dipotong; UI Compose berubah saat state berubah.'} />
+
+<Goals learn={["State dan recomposition", "remember vs rememberSaveable", "OutlinedTextField terkontrol"]} need={[["1 Review XML ke Compose", "/modul-3/1-review-compose/"]]} />
+
+<Kind kind="teori" />
+
+## Event → state → recomposition → UI
+
+`mutableStateOf` membuat kotak nilai yang **diamati**. Saat Compose menjalankan fungsi dan fungsi itu membaca `keyword`, Compose mencatat "fungsi ini bergantung pada keyword". Begitu nilainya diganti, hanya fungsi yang tercatat yang dijalankan ulang. `remember` diperlukan agar kotak itu tidak dibuat baru setiap kali fungsi dipanggil ulang.
+
+<Flow animate title="Satu putaran state" dir="row" steps={[{"t": "Event", "s": "pengguna mengetik", "c": "#FDD835", "a": "onValueChange"}, {"t": "State", "s": "keyword = it", "c": "#3DDC84", "a": "Compose tahu"}, {"t": "Recomposition", "s": "StateDemoScreen dipanggil ulang", "c": "#BA68C8", "a": "gambar"}, {"t": "UI", "s": "\"Kata kunci: Laut…\"", "c": "#64B5F6"}]} loop="terus berulang setiap huruf diketik" />
+
+
+<Block kind="definisi">
+
+**State** adalah nilai yang diamati Compose. Saat state berubah, fungsi `@Composable` yang membacanya dipanggil ulang (**recomposition**) sehingga UI ikut berubah.
+
+</Block>
+
+<Block kind="web">
+Sama dengan `useState` di React.
+
+```jsx
+const [keyword, setKeyword] = useState("")
+return <input value={keyword} onChange={e => setKeyword(e.target.value)} />
+```
+</Block>
+
+<Block kind="sintaks">
+
+```kotlin
+var keyword by remember { mutableStateOf("") }
+```
+
+</Block>
+
+<Block kind="mistake">Memakai `var keyword = ""` biasa: Compose tidak mengamatinya, jadi UI tidak pernah berubah.</Block>
+
+## remember vs rememberSaveable
+
+<Flow title="Umur state saat layar diputar" dir="row" steps={[{"t": "remember", "s": "disimpan di komposisi", "c": "#FFB74D", "a": "rotasi"}, {"t": "Activity dibuat ulang", "s": "komposisi baru", "c": "#E57373", "a": "hasil"}, {"t": "keyword = \"\"", "s": "input hilang", "c": "#E57373"}]} />
+<Flow title="" dir="row" steps={[{"t": "rememberSaveable", "s": "disimpan ke Bundle", "c": "#3DDC84", "a": "rotasi"}, {"t": "Activity dibuat ulang", "s": "Bundle dipulihkan", "c": "#BA68C8", "a": "hasil"}, {"t": "keyword tetap", "s": "\"Laut Bercerita\"", "c": "#3DDC84"}]} />
+
+
+<Block kind="definisi">
+
+`remember` menyimpan state selama komposisi. `rememberSaveable` juga bertahan saat Activity dibuat ulang, misalnya **layar diputar**.
+
+</Block>
+
+<Block kind="web">
+
+```js
+let keyword = ""                     // ≈ remember
+sessionStorage.setItem("kw", keyword) // ≈ rememberSaveable
+```
+
+</Block>
+
+<Block kind="mistake">Kata `by` merah: import `androidx.compose.runtime.getValue` dan `setValue` lewat <kbd>Alt</kbd>+<kbd>Enter</kbd>.</Block>
+
+<Kind kind="diff" at="c3 / c15" />
+
+## c3 Kerangka StateDemoScreen
+
+<Commit hash="a40e582" msg="feat: kerangka StateDemoScreen" add={24}>
+
+```kotlin title="java/…/ui/StateDemoScreen.kt" ins={1-12}
+package com.namaanda.perpustakaanmini.ui
+
+// ⋯ 11 baris import (lengkapi dengan Alt+Enter)
+@Composable
+fun StateDemoScreen() {
+    var keyword by rememberSaveable { mutableStateOf("") }
+    Column(
+        modifier = Modifier.padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Demo State Pencarian Buku")
+    }
+}
+```
+
+</Commit>
+
+| Modul 1 · XML | Modul 3 · Compose |
+|---|---|
+| `tvWelcome.text = getString(R.string.welcome, nama)`: kode **memerintah** View | `Text("Kata kunci: $keyword")`: UI **membaca** state |
+| Setiap perubahan ditulis ulang manual | `keyword` berubah → Text otomatis ikut berubah |
+
+<Kind kind="teori" />
+
+## Controlled input: value + onValueChange
+
+<Block kind="definisi">
+
+`OutlinedTextField` tidak menyimpan teksnya sendiri. Ia menampilkan `value` dan melaporkan perubahan lewat `onValueChange`.
+
+</Block>
+
+<Block kind="mistake">`onValueChange` tidak mengisi state → huruf yang diketik tidak pernah muncul di field.</Block>
+
+<Kind kind="diff" at="c4 / c15" />
+
+## c4 Input reaktif
+
+<Commit hash="2e9013d" msg="feat: input reaktif" add={15}>
+
+<Phone slot="preview" screen="custom" caption="ketik Laut Bercerita">
+	<p class="txt">Demo State Pencarian Buku</p>
+	<div class="input" style="width:auto"><span class="val">Laut Bercerita</span></div>
+	<p class="txt">Kata kunci: Laut Bercerita</p>
+	<p class="txt">Jumlah karakter: 14</p>
+	<span class="btn" style="align-self:flex-start">Kosongkan</span>
+</Phone>
+
+```kotlin title="java/…/ui/StateDemoScreen.kt" ins={3,5-6,13-24}
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+// ⋯
+    ) {
+        Text("Demo State Pencarian Buku")
+        OutlinedTextField(
+            value = keyword,
+            onValueChange = { keyword = it },
+            label = { Text("Ketik judul buku") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text("Kata kunci: $keyword")
+        Text("Jumlah karakter: ${keyword.length}")
+        Button(onClick = { keyword = "" }) {
+            Text("Kosongkan")
+        }
+    }
+}
+```
+
+</Commit>
+
+Ingat ada `// ⋯` di tengah: baris 13–24 berada di dalam `Column`, setelah Text judul.
+
+<Kind kind="diff" at="c5 / c15" />
+
+## c5 Tampilkan StateDemoScreen
+
+<Commit hash="a1ac59c" msg="chore: tampilkan StateDemoScreen" add={2} rem={2}>
+
+```kotlin title="java/…/MainActivity.kt" ins={2,4} del={1,3}
+import com.namaanda.perpustakaanmini.ui.ReviewComposeScreen
+import com.namaanda.perpustakaanmini.ui.StateDemoScreen
+        setContent { MaterialTheme { ReviewComposeScreen() } }
+        setContent { MaterialTheme { StateDemoScreen() } }
+```
+
+</Commit>
+
+<Kind kind="test" />
+
+## Checkpoint 2: ketik, kosongkan, putar layar
+
+<Steps>
+
+1. Ketik "Laut Bercerita" → Jumlah karakter: 14.
+2. Tekan **Kosongkan** → field & teks kosong.
+3. Putar emulator → keyword tetap ada berkat `rememberSaveable`.
+
+</Steps>
+
+| Kode | Peran |
+|---|---|
+| `value = keyword` | menampilkan nilai state |
+| `onValueChange = { keyword = it }` | event saat input berubah |
+| `mutableStateOf("")` | state yang diamati |
+| `rememberSaveable` | bertahan saat rekreasi Activity |
+| `Text("…$keyword")` | membaca state → ikut diperbarui |
+
+<Kind kind="tugas" />
+
+## Tugas A: nama peminjam + Reset Semua
+
+Branch `tugas-a/nama-peminjam`. Tambahkan input nama peminjam, tampilkan *"Halo [nama], Anda mencari [keyword]"*, dan tombol **Reset Semua**.
+
+- [ ] State kedua: `var borrower by rememberSaveable`
+- [ ] OutlinedTextField kedua (label "Nama peminjam")
+- [ ] `Text("Halo $borrower, Anda mencari $keyword")`
+- [ ] Button "Reset Semua" mengosongkan **dua** state
+- [ ] Uji putar layar: nama & keyword tetap
+
+<Commit hash="10c8dae" msg="ta1: kerangka tugas A" add={4}>
+
+```kotlin title="java/…/ui/StateDemoScreen.kt" ins={3,7-8,14}
+fun StateDemoScreen() {
+    var keyword by rememberSaveable { mutableStateOf("") }
+    var borrower by rememberSaveable { mutableStateOf("") }
+    Column(/* ⋯ */) {
+        Text("Demo State Pencarian Buku")
+        OutlinedTextField(/* ⋯ keyword */)
+        // TODO: OutlinedTextField nama peminjam (value = borrower)
+        // TODO: Text("Halo $borrower, Anda mencari $keyword")
+        Text("Kata kunci: $keyword")
+        Text("Jumlah karakter: ${keyword.length}")
+        Button(onClick = { keyword = "" }) {
+            Text("Kosongkan")
+        }
+        // TODO: Button "Reset Semua" -> kosongkan keyword DAN borrower
+    }
+}
+```
+
+</Commit>
+
+<Block kind="sintaks">
+
+```kotlin
+Button(onClick = { keyword = ""; borrower = "" }) {
+    Text("Reset Semua")
+}
+```
+
+</Block>
+
+<LinkCard title="Dokumentasi: State and Jetpack Compose" href="https://developer.android.com/develop/ui/compose/state" />
+<LinkCard title="Dokumentasi: Text fields" href="https://developer.android.com/develop/ui/compose/text/user-input" />
+
+<Quiz items={[{"q": "var keyword = \"\" (tanpa mutableStateOf) di Composable akan…", "o": ["Bekerja normal", "Tidak memicu UI berubah saat diubah", "Crash", "Otomatis disimpan"], "a": 1, "e": "Compose hanya mengamati State; variabel biasa tidak memicu recomposition."}, {"q": "Agar input tetap ada setelah layar diputar, pakai…", "o": ["remember", "rememberSaveable", "val", "lateinit"], "a": 1, "e": "rememberSaveable menyimpan nilai ke Bundle yang dipulihkan saat Activity dibuat ulang."}]} />

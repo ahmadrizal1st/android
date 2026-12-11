@@ -1,0 +1,115 @@
+---
+title: Glosarium
+description: Istilah penting Modul 1–8 beserta tautan ke materinya.
+---
+
+Istilah diurutkan per modul tempat pertama kali dibahas. Klik nama istilah untuk membuka materinya. Gunakan <kbd>Ctrl</kbd>+<kbd>F</kbd> atau pencarian situs untuk mencari cepat.
+
+
+## Modul 1 Activity & Intent
+
+| Istilah | Arti |
+|---|---|
+| [**Activity**](/modul-1/1-activity/) | Satu layar aplikasi. Dibuat dan diatur sistem, didaftarkan di Manifest. |
+| [**Lifecycle**](/modul-1/1-activity/#activity-lifecycle-kapan-kode-dijalankan) | Urutan status Activity: onCreate → onStart → onResume → onPause → onStop → onDestroy. |
+| [**AndroidManifest.xml**](/modul-1/10-kode-lengkap/#androidmanifestxml) | File identitas aplikasi: daftar Activity, izin, ikon, dan Activity pembuka. |
+| [**View / ViewGroup**](/modul-1/2-view-layout/) | View = elemen UI (TextView, Button). ViewGroup = wadah yang menyusun View (LinearLayout). |
+| [**dp / sp**](/modul-1/2-view-layout/#linearlayout-menyusun-dalam-satu-arah) | Satuan ukuran yang tidak bergantung kepadatan layar; sp untuk teks dan ikut ukuran huruf pengguna. |
+| [**String resource**](/modul-1/3-string-lint/) | Teks yang disimpan di strings.xml dan dirujuk @string/… atau R.string.…. |
+| [**Lint**](/modul-1/3-string-lint/#lint--warning-kode-jalan-tapi-belum-rapi) | Pemeriksa kode statis Android Studio; memberi error/warning praktik yang kurang baik. |
+| [**Toast**](/modul-1/4-toast-intent/) | Pesan singkat melayang di bawah layar yang hilang sendiri. |
+| [**Intent**](/modul-1/4-toast-intent/#intent--explicit-intent) | Pesan ke sistem untuk memulai komponen lain. Explicit menyebut kelas tujuan, Implicit hanya aksi + data. |
+| [**putExtra / getStringExtra**](/modul-1/5-form-activity/) | Menitipkan dan membaca data pada Intent dengan sebuah key. |
+| [**Back stack**](/modul-1/4-toast-intent/#intent--explicit-intent) | Tumpukan layar; Back atau finish() membuang layar teratas. |
+| [**ConstraintLayout**](/modul-1/5-form-activity/) | Layout yang memposisikan View dengan aturan relatif terhadap parent atau View lain. |
+
+## Modul 2 RecyclerView
+
+| Istilah | Arti |
+|---|---|
+| [**RecyclerView**](/modul-2/1-konsep/) | Daftar yang mendaur ulang View kartu saat digulir agar hemat memori. |
+| [**Adapter**](/modul-2/4-adapter/) | Penghubung data ke RecyclerView: onCreateViewHolder, onBindViewHolder, getItemCount. |
+| [**ViewHolder**](/modul-2/4-adapter/) | Wadah yang menyimpan referensi View satu kartu. |
+| [**LayoutManager**](/modul-2/5-mainactivity/) | Penentu susunan item RecyclerView: linear atau grid. |
+| [**inflate**](/modul-2/4-adapter/#inflate--destructuring) | Mengubah file layout XML menjadi objek View. |
+| [**data class**](/modul-2/4-adapter/) | Kelas Kotlin untuk menyimpan data; otomatis punya equals, copy, dan destructuring. |
+| [**TypedArray**](/modul-2/5-mainactivity/#membaca-array-dari-resource) | Hasil obtainTypedArray untuk membaca array resource; wajib recycle() setelah dipakai. |
+
+## Modul 3 Jetpack Compose
+
+| Istilah | Arti |
+|---|---|
+| [**Jetpack Compose**](/modul-3/1-review-compose/) | Toolkit UI deklaratif: UI ditulis sebagai fungsi Kotlin @Composable. |
+| [**@Composable**](/modul-3/1-review-compose/) | Penanda fungsi yang menggambarkan UI dan bisa dipanggil ulang saat data berubah. |
+| [**Modifier**](/modul-3/1-review-compose/#column-row--modifier) | Rangkaian pengatur ukuran, jarak, dan perilaku elemen Compose. |
+| [**State**](/modul-3/2-state/) | Nilai yang diamati Compose (mutableStateOf); perubahan memicu recomposition. |
+| [**Recomposition**](/modul-3/2-state/) | Pemanggilan ulang fungsi @Composable yang membaca state yang berubah. |
+| [**remember / rememberSaveable**](/modul-3/2-state/#remember-vs-remembersaveable) | Menyimpan state antar recomposition; Saveable juga bertahan saat rotasi. |
+| [**LazyColumn**](/modul-3/3-lazycolumn/) | Daftar Compose yang hanya menggambar item terlihat; pengganti RecyclerView. |
+| [**key**](/modul-3/3-lazycolumn/#kenapa-lazycolumn-butuh-key) | Identitas unik item di LazyColumn agar Compose mengenali item yang sama. |
+| [**NavHost / NavController**](/modul-3/4-navigation/) | Graph layar dan pengendali perpindahan antar destination. |
+| [**Route**](/modul-3/4-navigation/) | Alamat teks sebuah destination, misalnya `detail/{bookId}`. |
+| [**State hoisting**](/modul-3/4-navigation/#siapa-pemilik-navcontroller-state-hoisting) | Memindahkan state/aksi ke pemanggil; layar menerima nilai dan callback. |
+
+## Modul 4 MVVM & StateFlow
+
+| Istilah | Arti |
+|---|---|
+| [**MVVM**](/modul-4/1-persiapan/) | Pola Model–View–ViewModel dengan aliran data satu arah. |
+| [**ViewModel**](/modul-4/2-viewmodel/) | Penyimpan state layar yang bertahan saat rotasi. |
+| [**StateFlow**](/modul-4/2-viewmodel/) | Aliran nilai yang selalu punya nilai terkini dan bisa diamati. |
+| [**UiState**](/modul-4/2-viewmodel/) | Satu data class berisi semua yang ditampilkan layar. |
+| [**Repository**](/modul-4/2-viewmodel/#kenapa-perlu-repository) | Pintu tunggal ke sumber data (memori, Room, API). |
+| [**Stateless Composable**](/modul-4/3-ui-stateless/) | Layar tanpa state sendiri: data lewat parameter, aksi lewat callback. |
+| [**collectAsStateWithLifecycle**](/modul-4/4-bottom-nav/) | Mengubah StateFlow menjadi State Compose yang sadar lifecycle. |
+| [**NavigationBar**](/modul-4/4-bottom-nav/) | Bottom navigation Material 3 untuk menu tingkat atas. |
+
+## Modul 5 Room CRUD
+
+| Istilah | Arti |
+|---|---|
+| [**Room**](/modul-5/1-ksp-room/) | Library database lokal di atas SQLite. |
+| [**KSP**](/modul-5/1-ksp-room/#ksp-generator-kode-untuk-room) | Kotlin Symbol Processing; membuat kode implementasi Room saat build. |
+| [**Entity**](/modul-5/2-entity-dao/) | Data class yang menjadi tabel database. |
+| [**DAO**](/modul-5/2-entity-dao/#dao-pintu-masuk-sql) | Interface berisi operasi database (@Query, @Insert, @Update, @Delete). |
+| [**Flow**](/modul-5/2-entity-dao/) | Aliran data asinkron; dari DAO mengirim ulang hasil query setiap tabel berubah. |
+| [**suspend**](/modul-5/2-entity-dao/) | Fungsi yang bisa dijeda dan dijalankan di thread latar tanpa memblok UI. |
+| [**viewModelScope**](/modul-5/3-repository-viewmodel/) | Coroutine scope milik ViewModel; dibatalkan otomatis saat ViewModel dibuang. |
+| [**ViewModelFactory**](/modul-5/3-repository-viewmodel/#kenapa-butuh-viewmodelfactory) | Resep membuat ViewModel yang butuh parameter. |
+| [**CRUD**](/modul-5/4-form-crud/) | Create, Read, Update, Delete. |
+| [**Persistensi**](/modul-5/5-libraryapp-uji/) | Data tetap ada setelah aplikasi ditutup karena tersimpan di disk. |
+
+## Modul 6 REST API
+
+| Istilah | Arti |
+|---|---|
+| [**REST API**](/modul-6/1-server/) | Antarmuka server yang memetakan operasi data ke metode HTTP dan URL. |
+| [**JSON**](/modul-6/1-server/) | Format teks untuk bertukar data. |
+| [**Status code**](/modul-6/1-server/) | Angka hasil request: 2xx sukses, 4xx salah permintaan, 5xx server bermasalah. |
+| [**Retrofit**](/modul-6/2-retrofit/) | Library klien HTTP berbasis interface Kotlin. |
+| [**DTO**](/modul-6/2-retrofit/) | Bentuk data persis seperti kiriman server. |
+| [**Offline-first**](/modul-6/3-offline-first/) | Layar membaca database lokal; jaringan hanya memperbaruinya. |
+| [**Coil**](/modul-6/4-tampilan/) | Library pemuat gambar untuk Compose. |
+
+## Modul 7 Firebase
+
+| Istilah | Arti |
+|---|---|
+| [**Firebase**](/modul-7/1-setup/) | Layanan backend dari Google: login, database, dan lainnya. |
+| [**BoM**](/modul-7/1-setup/) | Bill of Materials: satu versi untuk sekelompok library. |
+| [**Authentication**](/modul-7/2-authentication/) | Memastikan siapa penggunanya. |
+| [**uid**](/modul-7/2-authentication/) | ID unik pengguna Firebase. |
+| [**callbackFlow**](/modul-7/2-authentication/) | Mengubah API berbasis listener menjadi Flow. |
+| [**Firestore**](/modul-7/3-firestore/) | Database dokumen online dengan sinkron realtime. |
+| [**Security Rules**](/modul-7/3-firestore/) | Aturan di server tentang siapa boleh membaca dan menulis. |
+
+## Modul 8 Pengujian & Rilis
+
+| Istilah | Arti |
+|---|---|
+| [**Unit test**](/modul-8/1-unit-test/) | Test cepat di JVM untuk satu bagian kode. |
+| [**Fake**](/modul-8/1-unit-test/) | Pengganti sederhana untuk dependensi saat test. |
+| [**UI test**](/modul-8/2-ui-test/) | Test yang berinteraksi dengan layar di emulator. |
+| [**R8**](/modul-8/3-rilis/) | Pengecil dan pengoptimal kode release. |
+| [**Keystore**](/modul-8/3-rilis/) | File berisi kunci penanda tangan aplikasi. |
+| [**APK / AAB**](/modul-8/3-rilis/) | APK dipasang langsung; AAB diunggah ke Play Store. |

@@ -1,0 +1,78 @@
+---
+title: Pembuka
+description: Recap Modul 3, peta commit, dan hasil akhir MVVM + Bottom Navigation.
+sidebar:
+  order: 0
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Kind kind="pembuka" />
+
+**Modul 4 Arsitektur MVVM, ViewModel & StateFlow + Bottom Navigation**
+Proyek berkelanjutan *Perpustakaan Mini*.
+Pemrograman Berbasis Platform (IFP3125) · Prodi Informatika · Universitas AKPRIND Indonesia · Dosen: John Doe
+
+## Recap Modul 3 → Modul 4
+
+| Sudah bisa (Modul 3) | Masalahnya |
+|---|---|
+| `@Composable`, Column, Modifier | State pencarian terkunci di dalam BookListScreen |
+| State + `rememberSaveable` | Layar lain (Beranda, Favorit) tidak bisa memakainya |
+| LazyColumn dengan key | Nanti data mau dari database (Room) |
+| NavHost + kirim ID ke detail | Composable makin gemuk: UI + logika |
+
+**Solusi Modul 4:** pindahkan state ke satu tempat bersama, yaitu **ViewModel**. Layar hanya menerima state dan mengirim event.
+
+<Block kind="tip" title="Bahan rujukan">Ketemu istilah asing? Buka [Glosarium](/modul-4/98-glosarium/) modul ini. Error saat build? Cek [Error Umum](/modul-4/99-error-umum/). Keduanya ada di bagian bawah sidebar.</Block>
+
+## Peta commit: 16 langkah + 1 cabang tugas
+
+| Bagian | Versi | Commit | Isi |
+|---|---|---|---|
+| 1 | Froyo | c0–c1 | Backup Modul 3, dependensi lifecycle |
+| 2 | Honeycomb | c2–c4 | BookRepository, LibraryUiState, LibraryViewModel · **Checkpoint 4-A** |
+| 3 | Ice Cream Sandwich | c5–c8 | UI stateless: BookList, Detail, Home, Favorites |
+| 4 | Jelly Bean | c9–c15 | LibraryApp: route, tab, Scaffold + NavigationBar · **Checkpoint 4-B** |
+| 5 | KitKat | ta1 | Uji perilaku & latihan filter "Hanya tersedia" |
+
+<Block kind="mistake" title="Zona build merah">Antara c5 dan c14 project sengaja merah karena signature layar berubah. **Jangan Run** sampai Checkpoint 4-B (setelah c15).</Block>
+
+Branch kerja: `feature/modul-4-mvvm`.
+
+## Hasil akhir
+
+<div style="display:flex;gap:1rem;flex-wrap:wrap">
+<Phone screen="custom" caption="Beranda">
+	<p class="txt" style="font-size:1rem"><b>Perpustakaan Mini</b></p>
+	<p class="txt">Total koleksi: 6 buku</p>
+	<p class="txt">Buku favorit: 0</p>
+	<span class="btn">Buka Katalog</span>
+	<span class="btn">Lihat Favorit</span>
+	<p class="txt muted">Data Modul 4 belum tersimpan secara permanen.</p>
+	<div class="tabs"><span class="on">B<br />Beranda</span><span>K<br />Katalog</span><span>F<br />Favorit</span></div>
+</Phone>
+<Phone screen="custom" caption="Katalog">
+	<p class="txt" style="font-size:.9rem"><b>Katalog Buku</b></p>
+	<div class="input" style="width:auto"><span class="hint">Cari judul atau penulis</span></div>
+	<p class="txt">6 buku ditemukan</p>
+	<span class="card"><b>Pemrograman Kotlin</b>Dewi Pratama | Pemrograman | stok: 5<div class="chips"><span class="chip">Lihat Detail</span><span class="chip">Tambah Favorit</span></div></span>
+	<span class="card"><b>Dasar Basis Data</b>Bima Nugraha | Basis Data | stok: 3<div class="chips"><span class="chip">Lihat Detail</span><span class="chip on">Hapus Favorit</span></div></span>
+	<div class="tabs"><span>B<br />Beranda</span><span class="on">K<br />Katalog</span><span>F<br />Favorit</span></div>
+</Phone>
+<Phone screen="custom" caption="Detail (tanpa bar)">
+	<span class="btn" style="align-self:flex-start">Kembali</span>
+	<p class="txt" style="font-size:.9rem"><b>Detail Buku</b></p>
+	<p class="txt">ID: B002<br />Judul: Dasar Basis Data<br />Penulis: Bima Nugraha<br />Kategori: Basis Data<br />Stok: 3</p>
+	<span class="btn" style="align-self:flex-start">Hapus Favorit</span>
+</Phone>
+</div>
+
+<Block kind="tip">Bukan koreksi: favorit masih *in-memory*. Room Database di Modul 5.</Block>
+
+<LinkCard title="Dokumentasi: Guide to app architecture" href="https://developer.android.com/topic/architecture" />

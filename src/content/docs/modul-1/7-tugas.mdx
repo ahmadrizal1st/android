@@ -1,0 +1,110 @@
+---
+title: 7 Tugas pendaftaran acara
+description: Baklava (Android 16 · API 36). Branch tugas t1–t3.
+sidebar:
+  order: 7
+  badge:
+    text: tugas
+    variant: caution
+---
+
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+
+<Part dessert="baklava" name="Baklava" version="ANDROID 16 · API 36" part="Bagian 7" title="Tugas: pendaftaran acara" color="#FBC02D" commits={['t1', 't2', 't3']} note={'Baklava (Android 16) memulai urutan nama kode yang baru. Di sini kamu memulai cabang (branch) kode sendiri.'} />
+
+## Tugas 1.8: aplikasi pendaftaran acara
+
+Kirim **dua** tipe data (String nama + Int usia) dari MainActivity ke ResultActivity, lengkap dengan validasi.
+
+- [ ] MainActivity (LinearLayout): EditText nama & usia (`inputType="number"`)
+- [ ] Kolom kosong → error di EditText + Toast
+- [ ] Tantangan: usia harus angka valid & tidak minus
+- [ ] "Kirim Data ke Form" → Explicit Intent ke ResultActivity (`EXTRA_NAMA: String`, `EXTRA_USIA: Int`)
+- [ ] "Buka Info Event" → Implicit Intent ke web/Instagram
+- [ ] ResultActivity (ConstraintLayout): tampilkan sapaan + tombol kembali
+
+Contoh hasil: *Halo John Doe, usia Anda 20 tahun. Pendaftaran berhasil!*
+
+<Block kind="sintaks">
+
+```kotlin
+val usia = etUsia.text.toString().toIntOrNull()
+intent.putExtra("EXTRA_USIA", usia)
+intent.getIntExtra("EXTRA_USIA", 0)
+```
+
+</Block>
+
+<Block kind="mistake">`getIntExtra` wajib diberi nilai default (0). Teks tombol modul menyebut "Form", tetapi halaman kedua bernama ResultActivity.</Block>
+
+Kerangka di bawah sengaja menyisakan `TODO` untuk kamu lengkapi.
+
+<Commit hash="be0a290" msg="t1: tambah input usia" add={5}>
+
+```xml title="res/layout/activity_main.xml · SESUDAH · L59–67" ins={2-5}
+        tools:ignore="Autofill,TextFieldSize" />
+    <!-- TODO: lengkapi ukuran, margin & hint (contoh: lihat etNama) -->
+    <EditText
+        android:id="@+id/etUsia"
+        android:inputType="number" />
+    <!-- Button Navigation & Action -->
+```
+
+`inputType="number"` memunculkan keyboard angka. Lengkapi ukuran, margin & hint mengikuti `etNama`, lalu extract string-nya.
+
+</Commit>
+
+<Commit hash="47c511c" msg="t2: kirim String + Int" add={10} rem={11}>
+
+```kotlin title="java/…/profilefeedbackapp/MainActivity.kt · SESUDAH" ins={2,5,8,10-16}
+        val etNama = findViewById<EditText>(R.id.etNama)
+        val etUsia = findViewById<EditText>(R.id.etUsia)
+        val btnToast = findViewById<Button>(R.id.btnToast)
+// ⋯
+        // Explicit Intent: kirim String + Int
+        btnForm.setOnClickListener {
+            val nama = etNama.text.toString().trim()
+            val usia = etUsia.text.toString().toIntOrNull()
+
+            // TODO: nama atau usia kosong -> error + Toast
+            // TODO: tantangan, usia tidak boleh minus (usia < 0)
+            val intent = Intent(this, ResultActivity::class.java)
+            intent.putExtra("EXTRA_NAMA", nama)
+            // TODO: putExtra("EXTRA_USIA", ...) tipe Int
+            startActivity(intent)
+        }
+```
+
+`toIntOrNull()` menghasilkan `null` jika teks kosong atau bukan angka (≈ `parseInt()` + cek `NaN` di JavaScript). Tujuan Intent diganti menjadi `ResultActivity`.
+
+</Commit>
+
+<Commit hash="62f3e87" msg="t3: ResultActivity" add={10} rem={7}>
+
+```kotlin title="java/…/profilefeedbackapp/ResultActivity.kt · SESUDAH" ins={2,10-15}
+import android.os.Bundle
+import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+
+class ResultActivity : AppCompatActivity() {
+// ⋯
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_result)
+        val tvResult = findViewById<TextView>(R.id.tvResult)
+        val nama = intent.getStringExtra("EXTRA_NAMA")
+        val usia = intent.getIntExtra("EXTRA_USIA", 0)
+
+        // TODO: tvResult -> "Halo [Nama], usia Anda [Umur] tahun. Pendaftaran berhasil!"
+        // TODO: tombol Toast / finish() untuk kembali ke menu utama
+    }
+}
+```
+
+Buat ResultActivity lewat wizard (Empty Views Activity) dengan layout ConstraintLayout. `getIntExtra("EXTRA_USIA", 0)`: angka 0 dipakai jika data tidak ada.
+
+</Commit>

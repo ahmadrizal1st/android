@@ -1,0 +1,249 @@
+---
+title: 5 ConstraintLayout & FormActivity
+description: Nougat (Android 7.0 · API 24). Commit c9–c10.
+sidebar:
+  order: 5
+  badge: c9–c10
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+
+<Part dessert="nougat" name="Nougat" version="ANDROID 7.0 · API 24" part="Bagian 5" title="ConstraintLayout & FormActivity" color="#FDD835" commits={['c9', 'c10']} note={'Nougat = Android 7.0 = API 24, yaitu Minimum SDK project kita. Di sini kita membuat Activity kedua.'} />
+
+<Goals learn={["Membuat Activity kedua lewat wizard", "Menyusun layout dengan ConstraintLayout", "Menerima data dari Intent"]} need={[["4 Toast & Intent", "/modul-1/4-toast-intent/"]]} />
+
+<Kind kind="teori" />
+
+## ConstraintLayout & UI responsif
+
+ConstraintLayout menempatkan View dengan **aturan relatif**: "atas tvWelcome menempel ke atas parent", "atas etInputMessage menempel ke bawah tvWelcome". Tiap View butuh minimal satu constraint horizontal dan satu vertikal; tanpanya View melompat ke pojok kiri atas saat dijalankan. Hasilnya layout datar (tanpa sarang) yang tetap rapi di layar besar maupun kecil.
+
+<Flow title="Rantai constraint activity_form.xml" dir="col" steps={[{"t": "parent", "s": "Top", "c": "#BA68C8", "a": "Top_toTopOf"}, {"t": "tvWelcome", "s": "0dp, Start/End ke parent", "c": "#3DDC84", "a": "Top_toBottomOf"}, {"t": "etInputMessage", "s": "320dp", "c": "#64B5F6", "a": "Top_toBottomOf"}, {"t": "btnSend", "s": "Save", "c": "#FDD835"}]} />
+
+
+<Block kind="definisi">
+
+Posisi dan ukuran setiap View ditentukan oleh "ikatan" (constraint) ke parent atau View lain, sehingga ikut menyesuaikan saat ukuran layar berubah.
+
+</Block>
+
+<Block kind="web">
+Mirip positioning relatif atau CSS Grid.
+
+```txt
+wrap_content  ≈  width: fit-content
+match_parent  ≈  width: 100%
+0dp           ≈  flex: 1  (match constraint)
+```
+</Block>
+
+<Block kind="sintaks">
+
+```xml
+app:layout_constraintTop_toTopOf="parent"
+app:layout_constraintTop_toBottomOf="@id/tvWelcome"
+app:layout_constraintStart_toStartOf="parent"
+```
+
+</Block>
+
+<Block kind="mistake">View tanpa constraint vertikal terlihat benar di editor, tetapi "loncat" ke pojok atas saat aplikasi dijalankan.</Block>
+
+<LinkCard title="Dokumentasi: Build a responsive UI with ConstraintLayout" href="https://developer.android.com/develop/ui/views/layout/constraint-layout" />
+
+<Kind kind="diff" at="c9 / c11" />
+
+## c9 · FormActivity
+
+Klik kanan package → **New → Activity → Empty Views Activity** → nama `FormActivity`, centang *Generate Layout File*.
+
+<Commit hash="6065eab" msg="feat: FormActivity (layout)" add={34}>
+
+<Phone slot="preview" screen="form" caption="FormActivity · ConstraintLayout" />
+
+```xml title="res/layout/activity_form.xml · SESUDAH · L8–44" ins={3-35}
+    tools:context=".FormActivity">
+
+    <TextView
+        android:id="@+id/tvWelcome"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="@string/welcome"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:layout_marginTop="24dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <EditText
+        android:id="@+id/etInputMessage"
+        android:layout_width="320dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="16dp"
+        android:hint="@string/write_message_or_notes"
+        android:inputType="text"
+        app:layout_constraintTop_toBottomOf="@id/tvWelcome"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:ignore="Autofill,TextFieldSize" />
+
+    <Button
+        android:id="@+id/btnSend"
+        android:layout_width="320dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/save"
+        app:layout_constraintTop_toBottomOf="@id/etInputMessage"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+</androidx.constraintlayout.widget.ConstraintLayout>
+```
+
+`tvWelcome` (lebar `0dp`) diikat top/start/end ke parent; EditText & Button diikat ke bawah elemen sebelumnya. Cara mudah: susun lewat mode Design, lalu rapikan di mode Code.
+
+</Commit>
+
+<Commit hash="4d14b18" msg="feat: FormActivity (strings.xml)" add={3}>
+
+```xml title="res/values/strings.xml · SESUDAH · L8–13" ins={3-5}
+    <string name="open_form_explicit_intent">Open Form (Explicit Intent)</string>
+    <string name="open_web_implicit_intent">Open Website (Implicit Intent)</string>
+    <string name="welcome">Hello, %s! Write your message:</string>
+    <string name="write_message_or_notes">Write message or notes</string>
+    <string name="save">Save</string>
+</resources>
+```
+
+`%s` adalah placeholder yang nanti diisi nama pengirim. Itulah sebabnya preview layout menampilkan "Hello, %s!".
+
+</Commit>
+
+<Commit hash="52c70cc" msg="feat: FormActivity (Manifest)" add={3}>
+
+```xml title="AndroidManifest.xml · SESUDAH · L21–27" ins={3-5}
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".FormActivity"
+            android:exported="false" />
+    </application>
+```
+
+Wizard otomatis mendaftarkan FormActivity. `exported="false"` = hanya bisa dibuka dari aplikasi ini. Error merah di c7 kini hilang.
+
+</Commit>
+
+<LinkCard title="Dokumentasi: <activity> di manifest" href="https://developer.android.com/guide/topics/manifest/activity-element" />
+
+<Kind kind="teori" />
+
+## Menerima data dari Intent
+
+<Block kind="definisi">
+
+Activity tujuan membaca data dari intent dengan key yang sama. `finish()` menutup Activity dan kembali ke layar sebelumnya.
+
+</Block>
+
+<Block kind="web">
+Membaca query param di halaman tujuan, lalu kembali.
+
+```js
+const nama = new URLSearchParams(location.search).get("sender")
+h1.textContent = `Hello, ${nama}!`
+history.back()
+```
+</Block>
+
+<Block kind="sintaks">
+
+```kotlin
+val nameSender = intent.getStringExtra("EXTRA_SENDER")
+tvWelcome.text = getString(R.string.welcome, nameSender)
+finish()
+```
+
+</Block>
+
+<Block kind="mistake">Key berbeda dengan pengirim → hasilnya `null`, sehingga layar menampilkan "Hello, null!".</Block>
+
+<Kind kind="diff" at="c10 / c11" />
+
+## c10 · Terima data intent
+
+<Commit hash="dee3502" msg="feat: terima data intent" add={22} rem={6}>
+
+<Phone slot="preview" screen="form" sender="John Doe" caption="FormActivity menerima EXTRA_SENDER" />
+
+<SplitDiff
+	file="java/…/profilefeedbackapp/FormActivity.kt"
+	lang="kotlin"
+	beforeLabel="HASIL WIZARD"
+	afterLabel="SESUDAH"
+	del="4-5,10-14"
+	ins="2-5,12-28"
+	before={`
+import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+
+class FormActivity : AppCompatActivity() {
+// ⋯
+        setContentView(R.layout.activity_form)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+    }
+}`}
+	after={`
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+
+class FormActivity : AppCompatActivity() {
+// ⋯
+        setContentView(R.layout.activity_form)
+        val tvWelcome = findViewById<TextView>(R.id.tvWelcome)
+        val etInputMessage = findViewById<EditText>(R.id.etInputMessage)
+        val btnSend = findViewById<Button>(R.id.btnSend)
+
+        // Get data (String) from Explicit Intent (MainActivity)
+        val nameSender = intent.getStringExtra("EXTRA_SENDER")
+        tvWelcome.text = getString(R.string.welcome, nameSender)
+
+        btnSend.setOnClickListener {
+            val message = etInputMessage.text.toString().trim()
+            if (message.isNotEmpty()) {
+                Toast.makeText(this, "Message save: $message", Toast.LENGTH_SHORT).show()
+                finish()
+            } else {
+                etInputMessage.error = "Message cannot be empty!"
+            }
+        }
+    }
+}`}
+/>
+
+`getStringExtra("EXTRA_SENDER")` mengambil nama, lalu `getString(R.string.welcome, …)` mengisi `%s`. Tombol Save: pesan terisi → Toast + `finish()`; kosong → error di EditText.
+
+</Commit>
+
+<Quiz items={[{"q": "View di ConstraintLayout tanpa constraint vertikal akan…", "o": ["Di tengah layar", "Melompat ke atas saat dijalankan", "Tidak tampil sama sekali", "Membuat build gagal"], "a": 1, "e": "Tanpa constraint, posisi di editor hanya hiasan; saat Run View jatuh ke pojok kiri atas."}, {"q": "finish() di FormActivity berfungsi untuk…", "o": ["Menutup aplikasi", "Mengeluarkan FormActivity dari back stack, kembali ke MainActivity", "Menghapus data Intent", "Restart MainActivity"], "a": 1, "e": "finish() membuang Activity teratas sehingga layar sebelumnya terlihat lagi."}]} />

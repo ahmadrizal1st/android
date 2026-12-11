@@ -1,0 +1,23 @@
+---
+title: Error Umum
+description: Pesan error yang sering muncul di Modul 4 beserta penyebab dan perbaikannya.
+sidebar:
+  order: 90
+---
+
+import Block from '../../../components/Block.astro';
+
+Cocokkan pesan di panel **Build** atau **Logcat** dengan kolom pertama. Baca error **pertama** yang muncul; error berikutnya sering hanya akibat dari error pertama.
+
+| Pesan / gejala | Penyebab | Perbaikan |
+|---|---|---|
+| `Unresolved reference: viewModel` | lifecycle-viewmodel-compose belum ada | Tambah dependency lalu Sync (c1) |
+| `Unresolved reference: collectAsStateWithLifecycle` | lifecycle-runtime-compose belum ada | Tambah dependency lalu Sync (c1) |
+| `Unresolved reference: findStartDestination` | Import salah dari modul | import androidx.navigation.NavGraph.Companion.findStartDestination |
+| `No value passed for parameter 'searchQuery'` | Pemanggil lama (LibraryNavGraph) belum diganti | Normal di zona merah c5–c14; hapus LibraryNavGraph (c9) |
+| `Redeclaration: Book / sampleBooks` | File model dibuat ulang | Hapus file ganda; model tetap dari Modul 3 |
+| `UI tidak update setelah favorit` | Mengubah Set lama tanpa copy() | Pakai _uiState.update &#123; it.copy(favoriteIds = …) &#125; |
+| `Tab bertumpuk, Back berkali-kali` | navigate(route) polos di bottom bar | Pakai navigateToTab dengan popUpTo + launchSingleTop |
+| `Favorit hilang setelah force stop` | ViewModel ada di memori | Bukan bug; persistensi di Modul 5 |
+
+<Block kind="tip">Klik kanan simbol merah lalu tekan <kbd>Alt</kbd>+<kbd>Enter</kbd> (Mac: <kbd>Option</kbd>+<kbd>Return</kbd>) untuk melihat saran perbaikan dari Android Studio.</Block>

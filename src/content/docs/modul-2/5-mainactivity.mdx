@@ -1,0 +1,160 @@
+---
+title: 5 Hubungkan di MainActivity
+description: Jelly Bean (Android 4.1 · API 16). Commit c8–c9.
+sidebar:
+  order: 5
+  badge: c8–c9
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="jellybean" name="Jelly Bean" version="ANDROID 4.1 · API 16" part="Bagian 5" title="MainActivity: data & LayoutManager" color="#EF5350" commits={['c8', 'c9']} note={'Jelly bean warna-warni dalam satu toples: data, adapter, dan layout akhirnya bertemu di MainActivity.'} />
+
+<Goals learn={["lateinit dan setHasFixedSize", "Membaca array resource menjadi list Menu", "Memasang LayoutManager dan Adapter"]} need={[["4 Model & Adapter", "/modul-2/4-adapter/"]]} />
+
+<Kind kind="teori" />
+
+## lateinit & setHasFixedSize
+
+<Block kind="definisi">
+
+`lateinit` = janji properti akan diisi sebelum dipakai (di `onCreate`). `setHasFixedSize(true)` memberi tahu ukuran RecyclerView tidak berubah karena isinya, sehingga lebih hemat menghitung layout.
+
+</Block>
+
+<Block kind="web">
+
+```js
+let rvMenu
+document.addEventListener("DOMContentLoaded", () => {
+  rvMenu = document.getElementById("rv_menu")
+})
+```
+
+</Block>
+
+<Block kind="mistake">Memakai `rvMenu` sebelum diisi → crash `UninitializedPropertyAccessException`.</Block>
+
+<Kind kind="diff" at="c8 / c11" />
+
+## c8 Hubungkan RecyclerView
+
+<Commit hash="e44ede0" msg="feat: hubungkan RecyclerView" add={6} rem={7}>
+
+```kotlin title="java/…/MainActivity.kt" ins={5,8,13-14} del={3-4,15-19}
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.RecyclerView
+
+class MainActivity : AppCompatActivity() {
+    private lateinit var rvMenu: RecyclerView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+        rvMenu = findViewById(R.id.rv_menu)
+        rvMenu.setHasFixedSize(true)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="teori" />
+
+## Membaca array dari resource
+
+<Flow title="Urutan di onCreate" dir="row" steps={[{"t": "setContentView", "s": "activity_main", "c": "#64B5F6"}, {"t": "findViewById", "s": "rvMenu", "c": "#64B5F6"}, {"t": "getListMenu()", "s": "3 array → 8 Menu", "c": "#FDD835", "a": "list.addAll"}, {"t": "showRecyclerList()", "s": "LayoutManager + Adapter", "c": "#3DDC84"}]} caption="Kalau salah satu langkah terlewat, daftar kosong tanpa pesan error." />
+
+
+<Block kind="definisi">
+
+`getStringArray` membaca teks; `obtainTypedArray` + `getResourceId` membaca ID drawable. LayoutManager dan Adapter lalu dipasang ke RecyclerView.
+
+</Block>
+
+<Block kind="sintaks">
+
+```kotlin
+val dataPhoto = resources.obtainTypedArray(R.array.data_photo)
+dataPhoto.getResourceId(i, -1)
+dataPhoto.recycle()
+```
+
+</Block>
+
+<Block kind="mistake" title="Koreksi modul">Lupa `dataPhoto.recycle()` → warning lint (modul tidak memanggilnya). Lupa LayoutManager → list kosong.</Block>
+
+<Kind kind="diff" at="c9 / c11" />
+
+## c9 Isi data & LayoutManager
+
+<Commit hash="956b1bb" msg="feat: isi data & LayoutManager" add={24}>
+
+<Phone slot="preview" screen="custom" caption="8 menu tampil">
+	<div class="bar">My Restaurant RecyclerView</div>
+	<span class="card"><span class="pic"></span><b>RENDANG</b>Hidangan daging sapi empuk yang dimasak perlahan…</span>
+	<span class="card"><span class="pic" style="background:linear-gradient(135deg,#ffd54f,#a1887f)"></span><b>NASI GORENG</b>Menu ikonik sejuta umat berupa nasi yang digoreng…</span>
+	<span class="card"><span class="pic" style="background:linear-gradient(135deg,#ff8a65,#6d4c41)"></span><b>SATE</b>Sate daging ayam yang dibakar di atas arang panas…</span>
+</Phone>
+
+```kotlin title="java/…/MainActivity.kt" ins={2,4,8,13-14,17-33}
+import android.os.Bundle
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+
+class MainActivity : AppCompatActivity() {
+    private val list = ArrayList<Menu>()
+    // ⋯
+        rvMenu = findViewById(R.id.rv_menu)
+        rvMenu.setHasFixedSize(true)
+
+        list.addAll(getListMenu())
+        showRecyclerList()
+    }
+
+    private fun getListMenu(): ArrayList<Menu> {
+        val dataName = resources.getStringArray(R.array.menu_name)
+        val dataDescription = resources.getStringArray(R.array.menu_description)
+        val dataPhoto = resources.obtainTypedArray(R.array.data_photo)
+        val listMenu = ArrayList<Menu>()
+        for (i in dataName.indices) {
+            val menu = Menu(dataName[i], dataDescription[i], dataPhoto.getResourceId(i, -1))
+            listMenu.add(menu)
+        }
+        dataPhoto.recycle()
+        return listMenu
+    }
+
+    private fun showRecyclerList() {
+        rvMenu.layoutManager = LinearLayoutManager(this)
+        val listMenuAdapter = ListMenuAdapter(list)
+        rvMenu.adapter = listMenuAdapter
+    }
+}
+```
+
+</Commit>
+
+<LinkCard title="Dokumentasi: TypedArray" href="https://developer.android.com/reference/android/content/res/TypedArray" />
+<LinkCard title="Dokumentasi: LinearLayoutManager" href="https://developer.android.com/reference/androidx/recyclerview/widget/LinearLayoutManager" />
+
+<Quiz items={[{"q": "Kenapa dataPhoto.recycle() dipanggil?", "o": ["Menghapus foto", "Mengembalikan TypedArray ke sistem setelah dipakai", "Mengulang data", "Wajib agar Toast muncul"], "a": 1, "e": "TypedArray adalah sumber daya bersama; recycle() mencegah warning dan pemborosan."}, {"q": "Mengakses rvMenu sebelum diisi di onCreate menyebabkan…", "o": ["NullPointerException", "UninitializedPropertyAccessException", "Daftar kosong", "Tidak masalah"], "a": 1, "e": "lateinit melempar UninitializedPropertyAccessException bila dipakai sebelum diisi."}]} />

@@ -1,0 +1,30 @@
+---
+title: 6 Ringkasan
+description: Room & CRUD dalam 16 commit.
+sidebar:
+  order: 6
+---
+
+## Konsep dalam 16 commit
+
+| Konsep | Commit | File | Baris kunci |
+|---|---|---|---|
+| KSP + Room | c1–c2 | build.gradle.kts | `ksp("androidx.room:room-compiler:2.8.5")` |
+| Entity | c3 | BookEntity.kt | `@Entity(tableName = "books")` |
+| DAO | c4 | BookDao.kt | `fun observeAll(): Flow<List<BookEntity>>` |
+| Database | c5 | LibraryDatabase.kt | `Room.databaseBuilder(…).build()` |
+| Repository | c6 | BookRepository.kt | `suspend fun save(book: Book)` |
+| ViewModel + Factory | c9–c10 | LibraryViewModel.kt | `viewModelScope.launch { repository.save(book) }` |
+| Form & validasi | c11 | BookFormScreen.kt | `stockText.toIntOrNull()` |
+| Konfirmasi hapus | c14 | BookDetailScreen.kt | `if (confirmDelete) AlertDialog(…)` |
+| Route opsional | c15 | LibraryApp.kt | `"form?bookId={bookId}"` + `defaultValue = ""` |
+
+**Koreksi terhadap modul:** proyek lanjutan Modul 4 (bukan Empty Activity) · `android.builtInKotlin=false` · import `findStartDestination` · import form lengkap · tanpa MaterialTheme ganda.
+
+## Setelah modul ini kamu bisa
+
+- Membedakan `remember`, StateFlow, dan Room.
+- Membuat Entity, DAO, RoomDatabase, dan Repository.
+- Mengalirkan Flow Room → ViewModel → StateFlow → Compose.
+- CRUD buku dengan validasi angka dan konfirmasi hapus.
+- Membuktikan data tetap ada setelah aplikasi ditutup.

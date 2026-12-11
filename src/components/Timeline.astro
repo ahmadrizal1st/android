@@ -1,0 +1,96 @@
+---
+// Semua versi Android, berjalan otomatis dan berhenti saat di-hover/fokus.
+import Icon from './Icon.astro';
+import items from '../icons/versions.js';
+---
+
+<div class="marquee not-content" tabindex="0" aria-label="Daftar versi Android">
+	<div class="track">
+		{
+			// daftar digandakan supaya putarannya mulus
+			[false, true].map((copy) => (
+				<ol aria-hidden={copy ? 'true' : undefined} class:list={{ copy }}>
+					{items.map((v) => (
+						<li style={`--c:${v.color}`}>
+							<span class="dot">
+								{v.img ? <img src={v.img} alt="" width="38" height="38" /> : <Icon name={v.icon} size={36} />}
+							</span>
+							<b>{v.name}</b>
+							<small>{v.ver}</small>
+						</li>
+					))}
+				</ol>
+			))
+		}
+	</div>
+</div>
+
+<style>
+	.marquee {
+		overflow: hidden;
+		margin-bottom: 2.5rem;
+	}
+	.track {
+		display: flex;
+		width: max-content;
+		animation: slide 60s linear infinite;
+	}
+	.marquee:hover .track,
+	.marquee:focus-within .track,
+	.marquee:focus .track {
+		animation-play-state: paused;
+	}
+	@keyframes slide {
+		to {
+			transform: translateX(-50%);
+		}
+	}
+	ol {
+		display: flex;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		background: linear-gradient(var(--sl-color-gray-5), var(--sl-color-gray-5)) no-repeat 0 35px / 100% 2px;
+	}
+	li {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		width: 9rem;
+		text-align: center;
+	}
+	.dot {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		overflow: hidden;
+		border: 2px solid var(--c);
+		border-radius: 50%;
+		background: var(--sl-color-black);
+	}
+	.dot {
+		color: var(--c);
+	}
+	b {
+		margin-top: 0.5rem;
+		font-size: 0.85rem;
+		line-height: 1.25;
+		color: var(--sl-color-white);
+	}
+	small {
+		color: var(--sl-color-gray-3);
+		font-size: 0.72rem;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.marquee {
+			overflow-x: auto;
+		}
+		.track {
+			animation: none;
+		}
+		ol.copy {
+			display: none;
+		}
+	}
+</style>

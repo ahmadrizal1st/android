@@ -1,0 +1,168 @@
+---
+title: 6 Kode Lengkap
+description: "File yang ditambah di Modul 8."
+sidebar:
+  order: 6
+---
+
+## build.gradle.kts
+
+```kotlin title="app/build.gradle.kts"
+android {
+    defaultConfig {
+        // ⋯
+        versionCode = 1        // naik setiap rilis
+        versionName = "1.0"    // yang dilihat pengguna
+    }
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+    }
+}
+dependencies {
+    // junit dan ui-test-junit4 sudah ada dari template
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+}
+```
+
+## LibraryUiStateTest.kt
+
+```kotlin title="LibraryUiStateTest.kt"
+package com.namaanda.perpustakaanmini
+
+import com.namaanda.perpustakaanmini.model.Book
+import com.namaanda.perpustakaanmini.viewmodel.LibraryUiState
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class LibraryUiStateTest {
+    private val books = listOf(
+        Book("B001", "Pemrograman Kotlin", "Dewi Pratama", "Pemrograman", 5),
+        Book("B002", "Dasar Basis Data", "Bima Nugraha", "Basis Data", 3)
+    )
+
+    @Test
+    fun pencarian_tidak_peduli_huruf_besar() {
+        val state = LibraryUiState(books = books, searchQuery = "BASIS")
+        assertEquals(listOf("B002"), state.visibleBooks.map { it.id })
+    }
+
+    @Test
+    fun favorit_diambil_dari_id() {
+        val state = LibraryUiState(books = books, favoriteIds = setOf("B001"))
+        assertEquals(listOf("B001"), state.favoriteBooks.map { it.id })
+    }
+}
+```
+
+## LibraryViewModelTest.kt
+
+```kotlin title="LibraryViewModelTest.kt"
+package com.namaanda.perpustakaanmini
+
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.FavoriteStore
+import com.namaanda.perpustakaanmini.data.local.BookDao
+import com.namaanda.perpustakaanmini.data.local.BookEntity
+import com.namaanda.perpustakaanmini.data.remote.BookApi
+import com.namaanda.perpustakaanmini.data.remote.BookDto
+import com.namaanda.perpustakaanmini.viewmodel.LibraryViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+
+private class FakeDao : BookDao {
+    val rows = MutableStateFlow<List<BookEntity>>(emptyList())
+    override fun observeAll() = rows
+    override suspend fun findById(bookId: String) = rows.value.find { it.id == bookId }
+    override suspend fun countBooks() = rows.value.size
+    override suspend fun insert(book: BookEntity) { rows.value += book }
+    override suspend fun insertAll(books: List<BookEntity>) { rows.value += books }
+    override suspend fun update(book: BookEntity) { rows.value = rows.value.map { if (it.id == book.id) book else it } }
+    override suspend fun delete(book: BookEntity) { rows.value = rows.value.filter { it.id != book.id } }
+    override suspend fun deleteAll() { rows.value = emptyList() }
+}
+
+private class OfflineApi : BookApi {
+    override suspend fun getBooks(): List<BookDto> = throw IOException()
+    override suspend fun create(book: BookDto): BookDto = throw IOException()
+    override suspend fun update(id: String, book: BookDto): BookDto = throw IOException()
+    override suspend fun delete(id: String) { throw IOException() }
+}
+
+private class FakeFavorites : FavoriteStore {
+    override val ids = MutableStateFlow(emptySet<String>())
+    override fun set(bookId: String, favorite: Boolean) {
+        ids.value = if (favorite) ids.value + bookId else ids.value - bookId
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LibraryViewModelTest {
+    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel() = LibraryViewModel(BookRepository(FakeDao(), OfflineApi()), FakeFavorites())
+
+    @Test
+    fun server_mati_menampilkan_pesan() {
+        assertEquals("Tidak bisa terhubung ke server.", viewModel().uiState.value.errorMessage)
+    }
+
+    @Test
+    fun toggle_dua_kali_kembali_kosong() {
+        val vm = viewModel()
+        vm.toggleFavorite("B001")
+        assertEquals(setOf("B001"), vm.uiState.value.favoriteIds)
+        vm.toggleFavorite("B001")
+        assertEquals(emptySet<String>(), vm.uiState.value.favoriteIds)
+    }
+}
+```
+
+## BookListScreenTest.kt
+
+```kotlin title="BookListScreenTest.kt"
+package com.namaanda.perpustakaanmini
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.namaanda.perpustakaanmini.ui.BookListScreen
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class BookListScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun tombol_coba_lagi_memanggil_onRetry() {
+        var retries = 0
+        compose.setContent {
+            BookListScreen(
+                books = emptyList(), searchQuery = "", favoriteIds = emptySet(),
+                onQueryChange = {}, onBookClick = {}, onToggleFavorite = {}, onAddBook = {},
+                isRefreshing = false, errorMessage = "Server mati", onRetry = { retries++ }
+            )
+        }
+
+        compose.onNodeWithText("Server mati").assertIsDisplayed()
+        compose.onNodeWithText("Coba lagi").performClick()
+        assertEquals(1, retries)
+    }
+}
+```

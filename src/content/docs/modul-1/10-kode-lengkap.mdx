@@ -1,0 +1,283 @@
+---
+title: 10 Kode Lengkap
+description: Isi akhir setiap file yang diubah di Modul 1.
+sidebar:
+  order: 10
+---
+
+Kode akhir setelah c11. Pakai untuk mencocokkan pekerjaanmu kalau ada yang tidak jalan.
+
+## AndroidManifest.xml
+
+```xml title="app/src/main/AndroidManifest.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ProfileFeedbackApp"
+        tools:targetApi="31">
+        <activity
+            android:name=".FormActivity"
+            android:exported="false" />
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+
+</manifest>
+```
+
+## strings.xml
+
+```xml title="res/values/strings.xml"
+<resources>
+    <string name="app_name">ProfileFeedbackApp</string>
+    <string name="profile_photo">Profile Photo</string>
+    <string name="text_hello">Hello, Users!</string>
+    <string name="text_status">Status: Active</string>
+    <string name="input_name">Input Name</string>
+    <string name="show_toast">Show Toast</string>
+    <string name="open_form_explicit_intent">Open Form (Explicit Intent)</string>
+    <string name="open_web_implicit_intent">Open Website (Implicit Intent)</string>
+    <string name="welcome">Hello, %s! Write your message:</string>
+    <string name="write_message_or_notes">Write message or notes</string>
+    <string name="save">Save</string>
+</resources>
+```
+
+## activity_main.xml
+
+```xml title="res/layout/activity_main.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp"
+    tools:context=".MainActivity">
+
+    <!-- Header Profile (LinearLayout Horizontal) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="24dp">
+
+        <ImageView
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:src="@mipmap/ic_launcher_round"
+            android:background="#3DDC84"
+            android:foreground="#37C677"
+            android:contentDescription="@string/profile_photo"
+            tools:ignore="ContentDescription,ImageContrastCheck" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginStart="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/text_hello"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/text_status" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Input Name for Validation & Intent -->
+    <EditText
+        android:id="@+id/etNama"
+        android:layout_width="320dp"
+        android:layout_height="50dp"
+        android:hint="@string/input_name"
+        android:inputType="textPersonName"
+        android:layout_marginBottom="16dp"
+        tools:ignore="Autofill,TextFieldSize" />
+
+    <!-- Button Navigation & Action -->
+    <Button
+        android:id="@+id/btnToast"
+        android:layout_width="320dp"
+        android:layout_height="wrap_content"
+        android:text="@string/show_toast" />
+
+    <Button
+        android:id="@+id/btnForm"
+        android:layout_width="320dp"
+        android:layout_height="wrap_content"
+        android:text="@string/open_form_explicit_intent" />
+
+    <Button
+        android:id="@+id/btnBrowser"
+        android:layout_width="320dp"
+        android:layout_height="wrap_content"
+        android:text="@string/open_web_implicit_intent" />
+</LinearLayout>
+```
+
+## activity_form.xml
+
+```xml title="res/layout/activity_form.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp"
+    tools:context=".FormActivity">
+
+    <TextView
+        android:id="@+id/tvWelcome"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="@string/welcome"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:layout_marginTop="24dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <EditText
+        android:id="@+id/etInputMessage"
+        android:layout_width="320dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="16dp"
+        android:hint="@string/write_message_or_notes"
+        android:inputType="text"
+        app:layout_constraintTop_toBottomOf="@id/tvWelcome"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:ignore="Autofill, TextFieldSize" />
+
+    <Button
+        android:id="@+id/btnSend"
+        android:layout_width="320dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/save"
+        app:layout_constraintTop_toBottomOf="@id/etInputMessage"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>
+```
+
+## MainActivity.kt
+
+```kotlin title="java/…/profilefeedbackapp/MainActivity.kt"
+package com.namaanda.profilefeedbackapp
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.net.toUri
+
+class MainActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_main)
+        val etNama = findViewById<EditText>(R.id.etNama)
+        val btnToast = findViewById<Button>(R.id.btnToast)
+        val btnForm = findViewById<Button>(R.id.btnForm)
+        val btnBrowser = findViewById<Button>(R.id.btnBrowser)
+
+        btnToast.setOnClickListener {
+            Toast.makeText(this, "Toast button clicked successfully!", Toast.LENGTH_SHORT).show()
+        }
+
+        btnForm.setOnClickListener {
+            val nama = etNama.text.toString().trim()
+            // Validation: Check if EditText is empty
+            if (nama.isEmpty()) {
+                etNama.error = "Name is required!"
+                Toast.makeText(this, "Please fill in your name first!", Toast.LENGTH_SHORT).show()
+            } else {
+                // Move activity (Explicit Intent) with data
+                val intent = Intent(this, FormActivity::class.java)
+                intent.putExtra("EXTRA_SENDER", nama)
+                startActivity(intent)
+            }
+        }
+
+        // Implicit Intent (Open URL External Browser)
+        btnBrowser.setOnClickListener {
+            val query = "https://akprind.ac.id"
+            val intent = Intent(Intent.ACTION_VIEW, query.toUri())
+            startActivity(intent)
+        }
+    }
+}
+```
+
+## FormActivity.kt
+
+```kotlin title="java/…/profilefeedbackapp/FormActivity.kt"
+package com.namaanda.profilefeedbackapp
+
+import android.os.Bundle
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+
+class FormActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContentView(R.layout.activity_form)
+        val tvWelcome = findViewById<TextView>(R.id.tvWelcome)
+        val etInputMessage = findViewById<EditText>(R.id.etInputMessage)
+        val btnSend = findViewById<Button>(R.id.btnSend)
+
+        // Get data (String) from Explicit Intent (MainActivity)
+        val nameSender = intent.getStringExtra("EXTRA_SENDER")
+        tvWelcome.text = getString(R.string.welcome, nameSender)
+
+        btnSend.setOnClickListener {
+            val message = etInputMessage.text.toString().trim()
+            if (message.isNotEmpty()) {
+                Toast.makeText(this, "Message save: $message", Toast.LENGTH_SHORT).show()
+                finish()
+            } else {
+                etInputMessage.error = "Message cannot be empty!"
+            }
+        }
+    }
+}
+```

@@ -1,0 +1,224 @@
+---
+title: 2 Entity, DAO & Database
+description: Gingerbread (Android 2.3 · API 9). Commit c3–c5.
+sidebar:
+  order: 2
+  badge: c3–c5
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="gingerbread" name="Gingerbread" version="ANDROID 2.3 · API 9" part="Bagian 2" title="Entity, DAO & Database" color="#BCAAA4" commits={['c3', 'c4', 'c5']} note={'Rumah gingerbread disusun dari blok-blok kue. Tabel database disusun dari kolom-kolom.'} />
+
+<Goals learn={["Entity sebagai tabel", "DAO dengan Flow dan suspend", "RoomDatabase singleton"]} need={[["1 KSP & Room", "/modul-5/1-ksp-room/"]]} />
+
+<Kind kind="teori" />
+
+## Entity = tabel
+
+<Block kind="definisi">
+
+`@Entity(tableName = "books")` menjadikan data class sebuah tabel; setiap properti menjadi kolom, `@PrimaryKey` memberi identitas unik.
+
+</Block>
+
+| id (PK) | title | author | category | stock | isFavorite |
+|---|---|---|---|---|---|
+| B001 | Pemrograman Kotlin | Dewi P. | Pemrograman | 5 | false |
+| B002 | Dasar Basis Data | Bima N. | Basis Data | 3 | true |
+
+<Block kind="mistake">Dua buku dengan id sama → `insert` (ABORT) gagal. ID harus unik.</Block>
+
+## Book vs BookEntity
+
+<Flow title="Konversi antar lapisan" dir="row" steps={[{"t": "BookEntity", "s": "+ isFavorite (database)", "c": "#FFB74D", "a": "toBook()"}, {"t": "Book", "s": "model UI Modul 3–4", "c": "#3DDC84", "a": "toEntity()"}, {"t": "BookEntity", "s": "disimpan kembali", "c": "#FFB74D"}]} />
+
+
+`BookEntity` milik lapisan database (punya `isFavorite`); `Book` tetap model UI dari Modul 3–4. `toBook()` dan `toEntity()` menerjemahkan keduanya.
+
+<Block kind="mistake">Mengganti `Book` di seluruh layar dengan `BookEntity` → semua layar ikut bergantung pada Room.</Block>
+
+<Kind kind="diff" at="c3 / c15" />
+
+## c3 BookEntity
+
+**data → New → Package → `local`**. Lalu `data.local` → New → Kotlin Class/File → Class → `BookEntity`.
+
+<Commit hash="3a01c84" msg="feat: BookEntity" add={20}>
+
+```kotlin title="java/…/data/local/BookEntity.kt" ins={1-20}
+package com.namaanda.perpustakaanmini.data.local
+
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import com.namaanda.perpustakaanmini.model.Book
+
+@Entity(tableName = "books")
+data class BookEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val author: String,
+    val category: String,
+    val stock: Int,
+    val isFavorite: Boolean = false
+)
+
+fun BookEntity.toBook() = Book(id, title, author, category, stock)
+
+fun Book.toEntity(isFavorite: Boolean = false) =
+    BookEntity(id, title, author, category, stock, isFavorite)
+```
+
+</Commit>
+
+<Kind kind="teori" />
+
+## DAO: pintu masuk SQL
+
+Ada dua gaya fungsi DAO. **Flow** (`observeAll`) adalah langganan: Room mengirim daftar baru setiap tabel `books` berubah, jadi layar otomatis segar setelah tambah/ubah/hapus. **suspend** adalah perintah sekali jalan yang dieksekusi di thread latar, agar UI tidak macet saat menulis ke disk.
+
+<Flow title="Flow memancarkan ulang" dir="row" steps={[{"t": "insert / update / delete", "s": "suspend · thread latar", "c": "#FFB74D", "a": "tabel berubah"}, {"t": "observeAll(): Flow", "s": "kirim daftar terbaru", "c": "#3DDC84", "a": "collect"}, {"t": "ViewModel → UI", "s": "tanpa refresh manual", "c": "#64B5F6"}]} />
+
+
+<Block kind="definisi">
+
+**DAO** adalah interface berisi operasi database. Room (lewat KSP) membuat implementasinya; kita cukup menulis anotasi.
+
+</Block>
+
+| Fungsi | Jenis | Catatan |
+|---|---|---|
+| `observeAll()` | Flow | urut judul, mengirim ulang tiap tabel berubah |
+| `findById(id)` | suspend | satu buku |
+| `countBooks()` | suspend | jumlah |
+| `insert(book)` | suspend | ABORT jika ID ada |
+| `insertAll(list)` | suspend | REPLACE, untuk seed |
+| `update` / `delete` | suspend | dicocokkan lewat PrimaryKey |
+
+<Block kind="web">
+
+```js
+onSnapshot(booksRef, snap => render(snap.docs)) // ≈ Flow
+const doc = await getDoc(bookRef)              // ≈ suspend
+```
+
+</Block>
+
+<Block kind="mistake">Lupa `suspend` pada insert/update/delete → error *Cannot access database on the main thread*.</Block>
+
+<Kind kind="diff" at="c4 / c15" />
+
+## c4 BookDao
+
+<Commit hash="c5282de" msg="feat: BookDao" add={33}>
+
+```kotlin title="java/…/data/local/BookDao.kt" ins={1-33}
+package com.namaanda.perpustakaanmini.data.local
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface BookDao {
+    @Query("SELECT * FROM books ORDER BY title COLLATE NOCASE ASC")
+    fun observeAll(): Flow<List<BookEntity>>
+
+    @Query("SELECT * FROM books WHERE id = :bookId LIMIT 1")
+    suspend fun findById(bookId: String): BookEntity?
+
+    @Query("SELECT COUNT(*) FROM books")
+    suspend fun countBooks(): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(book: BookEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(books: List<BookEntity>)
+
+    @Update
+    suspend fun update(book: BookEntity)
+
+    @Delete
+    suspend fun delete(book: BookEntity)
+}
+```
+
+</Commit>
+
+<Kind kind="teori" />
+
+## RoomDatabase singleton
+
+<Block kind="definisi">
+
+`LibraryDatabase` menyediakan instance database. Pola singleton (`@Volatile` + `synchronized`) memastikan hanya satu instance dibuat. `version = 1` = skema awal; `exportSchema = false` hanya untuk penyederhanaan praktikum.
+
+</Block>
+
+<Block kind="mistake">Memanggil `Room.databaseBuilder` di setiap layar → banyak instance, boros memori dan rawan data tidak sinkron.</Block>
+
+<Kind kind="diff" at="c5 / c15" />
+
+## c5 LibraryDatabase
+
+<Commit hash="0f4627f" msg="feat: LibraryDatabase" add={25}>
+
+```kotlin title="java/…/data/local/LibraryDatabase.kt" ins={1-25}
+package com.namaanda.perpustakaanmini.data.local
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+
+@Database(entities = [BookEntity::class], version = 1, exportSchema = false)
+abstract class LibraryDatabase : RoomDatabase() {
+    abstract fun bookDao(): BookDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: LibraryDatabase? = null
+
+        fun getInstance(context: Context): LibraryDatabase =
+            INSTANCE ?: synchronized(this) {
+                INSTANCE ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    LibraryDatabase::class.java,
+                    "perpustakaan_mini.db"
+                ).build().also { INSTANCE = it }
+            }
+    }
+}
+```
+
+</Commit>
+
+`context.applicationContext` dipakai agar database tidak terikat ke Activity.
+
+<Kind kind="test" />
+
+## Checkpoint 5-A: Build → Assemble Project
+
+| Error | Penyebab |
+|---|---|
+| Unresolved reference: room | dependency belum masuk / Sync gagal |
+| KSP plugin not found / incompatible | versi KSP tidak cocok versi Kotlin |
+| Cannot create implementation for LibraryDatabase | cek plugin KSP + `ksp(room-compiler)` |
+
+<LinkCard title="Dokumentasi: Defining data using Room entities" href="https://developer.android.com/training/data-storage/room/defining-data" />
+<LinkCard title="Dokumentasi: Accessing data using Room DAOs" href="https://developer.android.com/training/data-storage/room/accessing-data" />
+
+<Quiz items={[{"q": "Fungsi DAO yang mengembalikan Flow akan…", "o": ["Dipanggil sekali", "Mengirim daftar baru setiap tabel berubah", "Menulis data", "Memblok UI"], "a": 1, "e": "Flow adalah langganan; suspend perintah sekali jalan."}, {"q": "insert tanpa suspend dipanggil dari UI menyebabkan…", "o": ["Tidak masalah", "Error \"Cannot access database on the main thread\"", "Data dobel", "Flow berhenti"], "a": 1, "e": "Operasi tulis harus di thread latar lewat suspend + viewModelScope."}]} />

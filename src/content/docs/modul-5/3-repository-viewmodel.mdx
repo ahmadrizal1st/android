@@ -1,0 +1,272 @@
+---
+title: 3 Repository & ViewModel
+description: Marshmallow (Android 6.0 · API 23). Commit c6–c10.
+sidebar:
+  order: 3
+  badge: c6–c10
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import Commit from '../../../components/Commit.astro';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
+
+<Part dessert="marshmallow" name="Marshmallow" version="ANDROID 6.0 · API 23" part="Bagian 3" title="Repository & ViewModel" color="#F8BBD0" commits={['c6', 'c7', 'c8', 'c9', 'c10']} note={'Marshmallow empuk menyerap; Repository menyerap detail DAO. Room 2.8 juga butuh minimal API 23.'} />
+
+<Goals learn={["Repository dengan DAO dan operasi tulis", "ViewModel mengamati Flow Room", "ViewModelFactory"]} need={[["2 Entity & DAO", "/modul-5/2-entity-dao/"]]} />
+
+## BookRepository: Modul 4 vs Modul 5
+
+| Modul 4 · in-memory | Modul 5 · Room |
+|---|---|
+| `class BookRepository` | `class BookRepository(private val dao: BookDao)` |
+| `fun getAllBooks() = sampleBooks` | `val books: Flow<List<BookEntity>> = dao.observeAll()` |
+| hanya baca | `save`, `delete`, `toggleFavorite`, `seedDemoBooks` |
+
+Tetap sama: Repository satu-satunya pintu data. Layar tidak tahu ada Room.
+
+<Kind kind="teori" />
+
+## save(): satu fungsi untuk Insert dan Update
+
+<Flow title="Logika save(book)" steps={[{"t": "save(book)", "s": "dari form", "c": "#FDD835", "a": "findById(book.id)"}, {"t": "Hasil pencarian", "c": "#BA68C8", "b": [{"a": "null (belum ada)", "t": "dao.insert(book.toEntity())", "s": "buku baru", "c": "#3DDC84"}, {"a": "ditemukan", "t": "dao.update(old.copy(…))", "s": "isFavorite lama tetap", "c": "#64B5F6"}]}, {"t": "Flow observeAll()", "s": "katalog otomatis segar", "c": "#3DDC84"}]} />
+
+
+`save()` mencari buku berdasarkan ID. Belum ada → `insert`; sudah ada → `update` dengan `copy()`, sehingga `isFavorite` lama tetap terjaga (seperti *upsert* di ORM).
+
+<Block kind="mistake">Update dengan ID baru → yang terjadi malah buku ganda.</Block>
+
+## Seed data: hanya saat tombol ditekan
+
+`seedDemoBooks()` mengisi 6 buku contoh hanya jika tabel kosong, dan hanya saat tombol **Muat 6 Buku Contoh** ditekan.
+
+<Block kind="mistake">Seed otomatis setiap aplikasi dibuka → buku yang sudah dihapus muncul lagi.</Block>
+
+<Kind kind="diff" at="c6 / c15" />
+
+## c6 Repository + DAO
+
+Buka `BookRepository.kt` yang **sudah ada** → <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>A</kbd> → ganti isi.
+
+<Commit hash="16a866c" msg="refactor: Repository + DAO" add={39} rem={3}>
+
+```kotlin title="java/…/data/BookRepository.kt" ins={1-48}
+package com.namaanda.perpustakaanmini.data
+
+import com.namaanda.perpustakaanmini.data.local.BookDao
+import com.namaanda.perpustakaanmini.data.local.BookEntity
+import com.namaanda.perpustakaanmini.data.local.toEntity
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.Flow
+
+/** Repository menyembunyikan akses DAO dari ViewModel dan UI. */
+class BookRepository(private val dao: BookDao) {
+    val books: Flow<List<BookEntity>> = dao.observeAll()
+
+    suspend fun save(book: Book) {
+        val old = dao.findById(book.id)
+        if (old == null) {
+            dao.insert(book.toEntity())
+        } else {
+            dao.update(old.copy(
+                title = book.title, author = book.author,
+                category = book.category, stock = book.stock
+            ))
+        }
+    }
+
+    suspend fun delete(bookId: String) {
+        dao.findById(bookId)?.let { dao.delete(it) }
+    }
+
+    suspend fun toggleFavorite(bookId: String) {
+        dao.findById(bookId)?.let {
+            dao.update(it.copy(isFavorite = !it.isFavorite))
+        }
+    }
+
+    /** Data contoh hanya dimasukkan setelah tombol ditekan, bukan otomatis. */
+    suspend fun seedDemoBooks() {
+        if (dao.countBooks() != 0) return
+        val demo = listOf(
+            Book("B001", "Pemrograman Kotlin", "Dewi Pratama", "Pemrograman", 5),
+            Book("B002", "Dasar Basis Data", "Bima Nugraha", "Basis Data", 3),
+            Book("B003", "Algoritma dan Struktur Data", "Alya Putri", "Algoritma", 4),
+            Book("B004", "Pengembangan Aplikasi Android", "Raka Wibowo", "Mobile", 2),
+            Book("B005", "Pengantar Jaringan Komputer", "Sinta Permata", "Jaringan", 0),
+            Book("B006", "Rekayasa Perangkat Lunak", "Fajar Aditya", "RPL", 7)
+        )
+        dao.insertAll(demo.map { it.toEntity() })
+    }
+}
+```
+
+</Commit>
+
+<Kind kind="diff" at="c7 / c15" />
+
+## c7 Hapus SampleBooks
+
+Klik kanan `data/SampleBooks.kt` → **Delete → OK**. Jangan hapus `model/Book.kt`. Enam buku kini dari `seedDemoBooks()`.
+
+<Commit hash="b03e6ac" msg="refactor: hapus SampleBooks" rem={12}>
+
+```kotlin title="java/…/data/SampleBooks.kt" del={1-8}
+val sampleBooks = listOf(
+    Book("B001", "Pemrograman Kotlin", "Dewi Pratama", "Pemrograman", 5),
+    Book("B002", "Dasar Basis Data", "Bima Nugraha", "Basis Data", 3),
+    Book("B003", "Algoritma dan Struktur Data", "Alya Putri", "Algoritma", 4),
+    Book("B004", "Pengembangan Aplikasi Android", "Raka Wibowo", "Mobile", 2),
+    Book("B005", "Pengantar Jaringan Komputer", "Sinta Permata", "Jaringan", 0),
+    Book("B006", "Rekayasa Perangkat Lunak", "Fajar Aditya", "RPL", 7)
+)
+```
+
+</Commit>
+
+<Kind kind="diff" at="c8 / c15" />
+
+## c8 isLoading di UiState
+
+<Commit hash="9de2a04" msg="feat: isLoading di UiState" add={2} rem={1}>
+
+```kotlin title="java/…/viewmodel/LibraryUiState.kt" ins={9,10}
+package com.namaanda.perpustakaanmini.viewmodel
+
+import com.namaanda.perpustakaanmini.model.Book
+
+/** Satu representasi state yang diperlukan antarmuka. */
+data class LibraryUiState(
+    val books: List<Book> = emptyList(),
+    val searchQuery: String = "",
+    val favoriteIds: Set<String> = emptySet(),
+    val isLoading: Boolean = true
+) {
+    val visibleBooks: List<Book>
+        get() = books.filter { book ->
+            book.title.contains(searchQuery, ignoreCase = true) ||
+                book.author.contains(searchQuery, ignoreCase = true)
+        }
+
+    val favoriteBooks: List<Book>
+        get() = books.filter { it.id in favoriteIds }
+}
+```
+
+</Commit>
+
+`isLoading = true` sampai Flow Room pertama kali mengirim data. Dipakai form edit: *"Memuat buku..."*.
+
+<Kind kind="teori" />
+
+## ViewModel mengamati Room
+
+<Flow animate title="Dari tabel ke layar" dir="row" steps={[{"t": "Room", "s": "Flow<List<BookEntity>>", "c": "#BA68C8", "a": "collect di init"}, {"t": "LibraryViewModel", "s": "map → books, favoriteIds", "c": "#3DDC84", "a": "_uiState.update"}, {"t": "StateFlow", "s": "isLoading = false", "c": "#FDD835", "a": "collectAsState…"}, {"t": "Layar", "s": "Katalog · Beranda · Favorit", "c": "#64B5F6"}]} />
+
+
+Di blok `init`, ViewModel men-*collect* Flow dari Repository di `viewModelScope`; setiap daftar baru diterjemahkan menjadi `books` + `favoriteIds`. Tidak perlu refresh manual setelah insert/update/delete.
+
+<Block kind="mistake">Insert di UI thread → aplikasi macet (ANR) atau error main thread. Selalu lewat `viewModelScope.launch`.</Block>
+
+<Kind kind="diff" at="c9 / c15" />
+
+## c9 ViewModel mengamati Room
+
+<Commit hash="bdb49a9" msg="refactor: ViewModel mengamati Room" add={22} rem={18}>
+
+```kotlin title="java/…/viewmodel/LibraryViewModel.kt" ins={4,6,7,12,14,15,18,19,20,21,22,23,24,25,26,37,38,39,40}
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.namaanda.perpustakaanmini.data.BookRepository
+import com.namaanda.perpustakaanmini.data.local.toBook
+import com.namaanda.perpustakaanmini.model.Book
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+class LibraryViewModel(private val repository: BookRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow(LibraryUiState())
+    val uiState: StateFlow<LibraryUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            repository.books.collect { entities ->
+                _uiState.update { previous ->
+                    previous.copy(
+                        books = entities.map { it.toBook() },
+                        favoriteIds = entities.filter { it.isFavorite }
+                            .map { it.id }.toSet(),
+                        isLoading = false
+                    )
+                }
+            }
+        }
+    }
+
+    fun updateSearchQuery(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun saveBook(book: Book) { viewModelScope.launch { repository.save(book) } }
+    fun deleteBook(id: String) { viewModelScope.launch { repository.delete(id) } }
+    fun toggleFavorite(id: String) { viewModelScope.launch { repository.toggleFavorite(id) } }
+    fun loadDemoBooks() { viewModelScope.launch { repository.seedDemoBooks() } }
+}
+```
+
+</Commit>
+
+<Block kind="mistake" title="Koreksi modul">Potongan modul tanpa package & import (viewModelScope, launch, toBook, Book). Di sini ditulis lengkap.</Block>
+
+<Kind kind="teori" />
+
+## Kenapa butuh ViewModelFactory?
+
+<Flow title="Merakit dependensi" dir="row" steps={[{"t": "LibraryDatabase", "s": "getInstance(appContext)", "c": "#BA68C8", "a": "bookDao()"}, {"t": "BookRepository(dao)", "c": "#FDD835", "a": "diberikan ke"}, {"t": "LibraryViewModelFactory", "s": "resep", "c": "#FFB74D", "a": "create()"}, {"t": "LibraryViewModel(repository)", "c": "#3DDC84"}]} />
+
+
+`viewModel()` polos hanya bisa membuat ViewModel **tanpa parameter**. `LibraryViewModel` kini butuh repository, jadi kita memberi Factory: resep membuat VM dengan dependensinya.
+
+<Block kind="mistake">Memanggil `viewModel()` tanpa factory → crash *Cannot create an instance of LibraryViewModel*.</Block>
+
+<Kind kind="diff" at="c10 / c15" />
+
+## c10 LibraryViewModelFactory
+
+<Commit hash="2485e5a" msg="feat: LibraryViewModelFactory" add={15}>
+
+```kotlin title="java/…/viewmodel/LibraryViewModelFactory.kt" ins={1-15}
+package com.namaanda.perpustakaanmini.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import com.namaanda.perpustakaanmini.data.BookRepository
+
+class LibraryViewModelFactory(
+    private val repository: BookRepository
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        require(modelClass.isAssignableFrom(LibraryViewModel::class.java))
+        return LibraryViewModel(repository) as T
+    }
+}
+```
+
+</Commit>
+
+LibraryApp lama masih memanggil `viewModel()` tanpa repository → merah sementara sampai c15.
+
+<LinkCard title="Dokumentasi: Create ViewModels with dependencies" href="https://developer.android.com/topic/libraries/architecture/viewmodel/viewmodel-factories" />
+<LinkCard title="Dokumentasi: Write asynchronous DAO queries" href="https://developer.android.com/training/data-storage/room/async-queries" />
+
+<Quiz items={[{"q": "save() memakai old.copy(...) saat update agar…", "o": ["Lebih cepat", "isFavorite lama tidak hilang", "ID berubah", "Membuat buku baru"], "a": 1, "e": "copy() hanya mengganti kolom yang diedit."}, {"q": "viewModel() tanpa factory untuk LibraryViewModel(repository) berakibat…", "o": ["Normal", "Crash \"Cannot create an instance\"", "Repository null", "UI kosong tanpa error"], "a": 1, "e": "viewModel() polos hanya bisa membuat ViewModel tanpa parameter."}]} />

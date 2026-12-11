@@ -1,0 +1,224 @@
+---
+title: 3 String Resource & Lint
+description: KitKat (Android 4.4 · API 19). Commit c4–c5.
+sidebar:
+  order: 3
+  badge: c4–c5
+---
+
+import Goals from '../../../components/Goals.astro';
+import Quiz from '../../../components/Quiz.astro';
+import Flow from '../../../components/Flow.astro';
+import Kbd from '../../../components/Kbd.astro';
+import Block from '../../../components/Block.astro';
+import Kind from '../../../components/Kind.astro';
+import Part from '../../../components/Part.astro';
+import Phone from '../../../components/Phone.astro';
+import { LinkCard } from '@astrojs/starlight/components';
+import Commit from '../../../components/Commit.astro';
+import SplitDiff from '../../../components/SplitDiff.astro';
+
+<Part dessert="kitkat" name="KitKat" version="ANDROID 4.4 · API 19" part="Bagian 3" title="String Resource & Lint" color="#E57373" commits={['c4', 'c5']} note={'"Have a break": sebelum menambah fitur, rapikan dulu kodenya agar bebas error dan warning.'} />
+
+<Goals learn={["Memindahkan teks ke strings.xml", "Membaca dan membereskan warning Lint"]} need={[["2 View & LinearLayout", "/modul-1/2-view-layout/"]]} />
+
+<Kind kind="teori" />
+
+## String resource: jangan hardcode teks
+
+Saat build, setiap `<string name="...">` mendapat ID angka di kelas `R` yang dibuat otomatis. Layout merujuk `@string/nama`, kode Kotlin merujuk `R.string.nama` atau `getString(...)`. Keuntungannya: semua teks di satu tempat, mudah diterjemahkan (`values-in/strings.xml`), dan bisa memakai format seperti `%s`.
+
+<Flow title="Dari strings.xml ke layar" dir="row" steps={[{"t": "strings.xml", "s": "<string name=\"show_toast\">", "c": "#FDD835", "a": "build"}, {"t": "Kelas R", "s": "R.string.show_toast", "c": "#BA68C8", "a": "dirujuk"}, {"t": "Layout / Kotlin", "s": "@string/… · getString()", "c": "#64B5F6"}, {"t": "Teks tampil", "s": "sesuai bahasa perangkat", "c": "#3DDC84"}]} />
+
+
+<Block kind="definisi">
+
+Semua teks UI disimpan di `res/values/strings.xml` lalu dipanggil dengan `@string/nama`. Teks tidak ditulis langsung di layout. Satu sumber teks: ganti di `strings.xml`, berubah di semua layout.
+
+</Block>
+
+<Block kind="web">
+Seperti file terjemahan i18n (`en.json` / `id.json`).
+
+```js
+// id.json
+{ "show_toast": "Tampilkan Toast" }
+// pemakaian
+<button>{t("show_toast")}</button>
+```
+</Block>
+
+<Block kind="sintaks">
+
+Kursor di teks hardcode, tekan <Kbd win="Alt+Enter" mac="⌥+↩" />, pilih **Extract string resource**, lalu isi *Resource name* (misalnya `show_toast`).
+
+</Block>
+
+<Block kind="mistake">Nama resource harus unik dan pakai snake_case (huruf kecil + garis bawah), misalnya `open_form_explicit_intent`.</Block>
+
+<LinkCard title="Dokumentasi: String resources" href="https://developer.android.com/guide/topics/resources/string-resource" />
+
+<Kind kind="diff" at="c4 / c11" />
+
+## c4 · Extract 7 teks hardcode
+
+<Commit hash="a546e94" msg="fix: hardcoded string (layout)" add={7} rem={7}>
+
+<Phone slot="preview" screen="main" caption="tampilan tidak berubah" />
+
+<SplitDiff
+	file="res/layout/activity_main.xml"
+	lang="xml"
+	beforeLabel="L25–79"
+	afterLabel="L25–79"
+	del="1,3,5,7,9,11,13"
+	ins="1,3,5,7,9,11,13"
+	before={`
+android:contentDescription="Profile Photo" />
+<!-- ⋯ -->
+android:text="Hello, Users!"
+<!-- ⋯ -->
+android:text="Status: Active"
+<!-- ⋯ -->
+android:hint="Input Name"
+<!-- ⋯ -->
+android:text="Show Toast" />
+<!-- ⋯ -->
+android:text="Open Form (Explicit Intent)" />
+<!-- ⋯ -->
+android:text="Open Website (Implicit Intent)" />`}
+	after={`
+android:contentDescription="@string/profile_photo" />
+<!-- ⋯ -->
+android:text="@string/text_hello"
+<!-- ⋯ -->
+android:text="@string/text_status"
+<!-- ⋯ -->
+android:hint="@string/input_name"
+<!-- ⋯ -->
+android:text="@string/show_toast" />
+<!-- ⋯ -->
+android:text="@string/open_form_explicit_intent" />
+<!-- ⋯ -->
+android:text="@string/open_web_implicit_intent" />`}
+/>
+
+Setiap nilai teks diganti referensi `@string/…`, hasil dari Alt+Enter → Extract string resource. Tampilan di layar tidak berubah; yang berubah hanya sumber teksnya.
+
+</Commit>
+
+<Commit hash="a0d4c8d" msg="fix: hardcoded string (strings.xml)" add={7}>
+
+```xml title="res/values/strings.xml · SESUDAH · L1–10" ins={3-9}
+<resources>
+    <string name="app_name">ProfileFeedbackApp</string>
+    <string name="profile_photo">Profile Photo</string>
+    <string name="text_hello">Hello, Users!</string>
+    <string name="text_status">Status: Active</string>
+    <string name="input_name">Input Name</string>
+    <string name="show_toast">Show Toast</string>
+    <string name="open_form_explicit_intent">Open Form (Explicit Intent)</string>
+    <string name="open_web_implicit_intent">Open Website (Implicit Intent)</string>
+</resources>
+```
+
+</Commit>
+
+<Kind kind="teori" />
+
+## Lint & warning: kode jalan, tapi belum rapi
+
+<Block kind="definisi">
+
+Lint adalah pemeriksa otomatis Android Studio. **Error** harus diperbaiki; **warning** menandakan kode melanggar best practice. Statusnya ada di pojok kanan atas editor XML.
+
+</Block>
+
+| Warning | Perbaikan |
+|---|---|
+| Hardcoded string | extract string resource |
+| Namespace declaration is never used | hapus `xmlns:app` |
+| Insufficient image color contrast | `tools:ignore` |
+| Touch target / field too wide | lebar `320dp` + `tools:ignore` |
+
+<Block kind="web">
+Seperti ESLint: aplikasi jalan, tapi diberi garis kuning.
+
+```js
+// warning  'nama' is assigned but never used
+// eslint-disable-next-line no-unused-vars
+```
+</Block>
+
+<Block kind="mistake">Masih muncul setelah diperbaiki? File → Invalidate Caches → centang *Clear file system cache* → Invalidate and Restart.</Block>
+
+<LinkCard title="Dokumentasi: Improve your code with lint checks" href="https://developer.android.com/studio/write/lint" />
+
+<Kind kind="diff" at="c5 / c11" />
+
+## c5 · Bereskan 1 error & 5 warning
+
+<Commit hash="b33f611" msg="fix: lint warnings" add={10} rem={8}>
+
+<Phone slot="preview" screen="main" lint caption="lebar 320dp · bebas warning" />
+
+<SplitDiff
+	file="res/layout/activity_main.xml"
+	lang="xml"
+	beforeLabel="L2–77"
+	afterLabel="L2–79"
+	del="3,8,10-11,13,15,17,19"
+	ins="7-10,12-13,15,17,19,21"
+	before={`
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+<!-- ImageView ⋯ -->
+            android:layout_height="60dp"
+            android:src="@mipmap/ic_launcher_round"
+            android:contentDescription="@string/profile_photo" />
+<!-- etNama ⋯ -->
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+<!-- ⋯ -->
+        tools:ignore="Autofill" />
+<!-- btnToast ⋯ -->
+        android:layout_width="match_parent"
+<!-- btnForm ⋯ -->
+        android:layout_width="match_parent"
+<!-- btnBrowser ⋯ -->
+        android:layout_width="match_parent"`}
+	after={`
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+<!-- ImageView ⋯ -->
+            android:layout_height="60dp"
+            android:src="@mipmap/ic_launcher_round"
+            android:background="#3DDC84"
+            android:foreground="#37C677"
+            android:contentDescription="@string/profile_photo"
+            tools:ignore="ContentDescription,ImageContrastCheck" />
+<!-- etNama ⋯ -->
+        android:layout_width="320dp"
+        android:layout_height="50dp"
+<!-- ⋯ -->
+        tools:ignore="Autofill,TextFieldSize" />
+<!-- btnToast ⋯ -->
+        android:layout_width="320dp"
+<!-- btnForm ⋯ -->
+        android:layout_width="320dp"
+<!-- btnBrowser ⋯ -->
+        android:layout_width="320dp"`}
+/>
+
+- Error *Namespace declaration is never used*: baris `xmlns:app` dihapus karena tidak ada atribut `app:` lagi.
+- ImageView: background/foreground hijau + `tools:ignore` untuk warning kontras.
+- EditText & Button: lebar `match_parent` → `320dp`, tinggi EditText `50dp`.
+
+Hasil akhir: ceklis hijau di pojok kanan atas editor (bebas error & warning).
+
+</Commit>
+
+<Quiz items={[{"q": "Cara merujuk string resource dari layout XML adalah…", "o": ["R.string.nama", "@string/nama", "getString(nama)", "\"nama\""], "a": 1, "e": "Di XML pakai @string/nama; di Kotlin pakai R.string.nama atau getString(R.string.nama)."}, {"q": "Warning Lint berarti…", "o": ["Aplikasi pasti crash", "Kode jalan, tapi ada praktik yang sebaiknya diperbaiki", "Gradle gagal sync", "Emulator tidak cocok"], "a": 1, "e": "Warning tidak menghentikan build, tapi menandai masalah seperti teks hardcode atau aksesibilitas."}]} />

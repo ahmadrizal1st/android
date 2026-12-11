@@ -1,0 +1,21 @@
+---
+title: 5 Ringkasan
+description: "Konsep Modul 6."
+sidebar:
+  order: 5
+---
+
+| Konsep | File | Baris kunci |
+|---|---|---|
+| DTO | BookDto.kt | `@Serializable data class BookDto` |
+| Endpoint | BookApi.kt | `@GET("books") suspend fun getBooks()` |
+| Klien | Network.kt | `Retrofit.Builder().baseUrl(…)` |
+| Offline-first | BookRepository.kt | `dao.replaceAll(api.getBooks()…)` |
+| Error | LibraryViewModel.kt | `catch (e: IOException)` |
+| Gambar | BookListScreen.kt | `AsyncImage(model = url)` |
+
+## Pertanyaan laporan
+
+1. Mengapa layar membaca Room, bukan langsung dari server?
+2. Apa beda `IOException` dan `HttpException`?
+3. Mengapa DTO dipisah dari Entity?
