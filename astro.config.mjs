@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
+// alamat situs dari Vercel/Netlify saat build; og:image wajib URL penuh
+const site = process.env.VERCEL_PROJECT_PRODUCTION_URL
+	? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+	: process.env.URL;
+
 export default defineConfig({
+	site,
 	integrations: [
 		starlight({
 			title: 'Tutor Android',
@@ -15,6 +21,14 @@ export default defineConfig({
 				Sidebar: './src/components/Sidebar.astro',
 			},
 			head: [
+				...(site
+					? [
+							{ tag: 'meta', attrs: { property: 'og:image', content: `${site}/og.jpg` } },
+							{ tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+							{ tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+							{ tag: 'meta', attrs: { name: 'twitter:image', content: `${site}/og.jpg` } },
+						]
+					: []),
 				{
 					tag: 'script',
 					// sebelum render supaya komponen Kbd langsung menampilkan tombol yang benar
